@@ -1,0 +1,57 @@
+/* Couleurs : thème Romane par défaut, puis Matys et mode sombre */
+:root{--c:#587ea4;--romane:#587ea4;--matys:#0047ab;--fond:#f3f6f9;--carte:#fff;--texte:#1f2a37;--doux:#647283;--bord:#dce5ee;--bouton:#587ea4;color-scheme:light}
+:root[data-theme=matys]{--c:#0047ab;--bouton:#1c5bb5;--fond:#f2f5fb;--bord:#d8e2f3}
+:root[data-sombre=oui]{--c:#93b4d6;--romane:#93b4d6;--matys:#6f9df0;--fond:#131a23;--carte:#1b2431;--texte:#e6ecf3;--doux:#9dabbc;--bord:#2d3a4b;color-scheme:dark}
+:root[data-sombre=oui][data-theme=matys]{--c:#6f9df0}
+*{box-sizing:border-box;transition:background-color .3s,color .3s,border-color .3s}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app,#connexion,#chargement{max-width:34rem;margin:auto;padding:1rem}
+#connexion{margin-top:12vh}
+h1{font-size:1.45rem;margin:0;letter-spacing:-.02em;color:var(--c)}
+h2{font-size:1.05rem;margin:0 0 .5rem}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.carte,.note{background:var(--carte);border:1px solid var(--bord);border-radius:22px;padding:1.2rem;margin:1rem 0;box-shadow:0 6px 20px #1f2a370d}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--bord);border-radius:14px;background:var(--carte);padding:.7rem .9rem;min-height:44px}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+label{display:block;margin:.7rem 0;font-size:.9rem;color:var(--doux)}
+label input,label select,label textarea{display:block;width:100%;margin-top:.3rem;color:var(--texte)}
+.coche input{display:inline;width:auto;min-height:0;margin-right:.5rem}
+form>button,dialog>button{width:100%;margin-top:.6rem}
+.principal,.pastilles .actif,nav .actif{background:var(--bouton);border-color:var(--bouton);color:#fff}
+.icone{border:0;background:none;font-size:1.4rem;min-width:44px}
+#etat{font-size:.75rem;color:var(--doux)}
+#etat::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#e8953a;margin-right:.35rem}
+#etat.direct::before{background:#3aaa6e}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;background:var(--bord);padding:.3rem;border-radius:18px;margin-top:.8rem}
+nav button{border:0;background:none}
+#recherche{width:100%;margin-top:.5rem}
+.pastilles{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0}
+.pastilles button{border-radius:99px;font-size:.85rem;padding:.4rem .9rem}
+#notes{padding-bottom:5rem}
+/* Post-its : la couleur dépend de l'auteur, avec un coin replié */
+.note{--a:var(--romane);background:color-mix(in srgb,var(--a) 11%,var(--carte));border-color:color-mix(in srgb,var(--a) 30%,var(--carte));border-radius:6px 22px 22px 22px}
+.note.Matys{--a:var(--matys);border-radius:22px 6px 22px 22px}
+.note p{white-space:pre-wrap;overflow-wrap:anywhere}
+.note small{color:var(--doux)}
+.note button{font-size:.8rem;background:none}
+.flottant{position:fixed;left:50%;translate:-50%;bottom:calc(1rem + env(safe-area-inset-bottom));box-shadow:0 8px 24px #0003;white-space:nowrap}
+#phase h2{font-size:1.5rem;color:var(--c)}
+.grille{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.grille button{padding:0;min-width:0;border-radius:50%;aspect-ratio:1;min-height:0;border:2px solid transparent;background:none}
+.regles{background:#d9778f!important;color:#fff}
+.prevues{border:2px dashed #d9778f!important}
+.fertile{background:#8fc7b466!important}
+.ovulation{background:#4f9f8a!important;color:#fff}
+.grille .auj{text-decoration:underline;font-weight:800}
+.grille .choisi{outline:3px solid var(--c)}
+.grille .note-jour::after{content:'•'}
+.legende{display:flex;flex-wrap:wrap;gap:.4rem;font-size:.75rem}
+.legende span{padding:.1rem .6rem;border-radius:99px}
+.discret{font-size:.75rem;color:var(--doux)}
+.erreur{color:#c2415b;text-align:center}
+.erreur:empty{display:none}
+dialog{width:min(30rem,94vw);max-height:90dvh;border:1px solid var(--bord);border-radius:24px;background:var(--carte);color:var(--texte);padding:1.3rem}
+dialog::backdrop{background:#0b1a2e80}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

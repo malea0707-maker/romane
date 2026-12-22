@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Romane & Matys</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#587ea4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="R & M">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+// Applique le thème avant l'affichage (évite le flash)
+try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
+</script>
+</head>
+<body>
+<p id="chargement">Chargement…</p>
+
+<form id="connexion" class="carte" hidden>
+  <h1>Romane & Matys</h1>
+  <p>Notre petit coin à nous.</p>
+  <label>Email<input type="email" name="email" autocomplete="username" required></label>
+  <label>Mot de passe<input type="password" name="mdp" autocomplete="current-password" required></label>
+  <button class="principal">Se connecter</button>
+  <p class="erreur" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <div class="ligne">
+      <div><h1>Romane & Matys</h1><span id="etat">Hors ligne</span></div>
+      <button class="icone" id="ouvrir-reglages" aria-label="Paramètres"><i data-lucide="settings">⚙</i></button>
+    </div>
+    <nav><button data-onglet="notes" class="actif">Notes</button><button data-onglet="cycle">Cycle</button></nav>
+  </header>
+  <p id="alerte" class="erreur" role="alert"></p>
+
+  <main id="notes">
+    <input id="recherche" type="search" placeholder="Rechercher un mot" aria-label="Rechercher">
+    <div class="pastilles" id="filtres">
+      <button data-filtre="" class="actif">Toutes</button><button data-filtre="Romane">Romane</button><button data-filtre="Matys">Matys</button>
+    </div>
+    <div id="liste"></div>
+    <button id="nouvelle" class="principal flottant">Écrire un mot</button>
+  </main>
+
+  <main id="cycle" hidden>
+    <section class="carte" id="phase"></section>
+    <details class="carte" id="astuce"><summary>Bon à savoir pour Matys</summary><p></p></details>
+    <section class="carte">
+      <div class="ligne"><button class="icone" id="prec" aria-label="Mois précédent">‹</button><h2 id="mois"></h2><button class="icone" id="suiv" aria-label="Mois suivant">›</button></div>
+      <div id="calendrier" class="grille"></div>
+      <p class="legende"><span class="regles">Règles</span><span class="prevues">Prévues</span><span class="fertile">Fertile</span><span class="ovulation">Ovulation</span></p>
+      <p class="discret">Les prédictions sont purement indicatives et ne constituent ni un avis médical ni un moyen de contraception.</p>
+    </section>
+    <form class="carte" id="suivi">
+      <h2 id="jour-titre"></h2>
+      <label>Flux<select name="flux"><option value="">Non renseigné</option><option>Léger</option><option>Moyen</option><option>Abondant</option></select></label>
+      <div class="pastilles" id="symptomes"></div>
+      <label>Note libre<textarea name="note" rows="3"></textarea></label>
+      <button class="principal">Enregistrer la journée</button>
+      <button type="button" id="debut">Mes règles ont commencé ce jour</button>
+    </form>
+    <form class="carte" id="durees">
+      <h2>Durées moyennes (en jours)</h2>
+      <label>Cycle<input type="number" name="cycle" min="20" max="45" required></label>
+      <label>Règles<input type="number" name="regles" min="1" max="10" required></label>
+      <button>Enregistrer les durées</button>
+    </form>
+    <section class="carte"><h2>Cycles précédents</h2><div id="historique"></div></section>
+  </main>
+</div>
+
+<dialog id="editeur">
+  <form id="note-form">
+    <h2>Un petit mot</h2>
+    <label>De la part de<select name="auteur"><option>Romane</option><option>Matys</option></select></label>
+    <label>Titre (facultatif)<input name="titre" maxlength="80"></label>
+    <label>Message<textarea name="texte" rows="5" maxlength="5000" required></textarea></label>
+    <label class="coche"><input type="checkbox" name="epingle"> Épingler en haut</label>
+    <button class="principal">Enregistrer le mot</button>
+    <button type="button" data-fermer>Annuler</button>
+  </form>
+</dialog>
+
+<dialog id="reglages">
+  <h2>Paramètres</h2>
+  <label>Mon prénom<select id="prenom"><option>Romane</option><option>Matys</option></select></label>
+  <p>Thème de ce téléphone</p>
+  <div class="pastilles" id="themes"><button data-theme-choix="romane">Romane</button><button data-theme-choix="matys">Matys</button></div>
+  <label class="coche"><input type="checkbox" id="sombre"> Mode sombre doux</label>
+  <button id="export">Exporter nos données (JSON)</button>
+  <button id="deconnexion">Se déconnecter</button>
+  <button data-fermer class="principal">Fermer</button>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

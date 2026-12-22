@@ -1,0 +1,218 @@
+import { firebaseConfig } from './firebase-config.js';
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const SYMPTOMES = ['Fatigue','Crampes','Maux de tête','Bonne humeur','Sensibilité','Envies particulières','Irritabilité','Ballonnements'];
+// Infos par phase : [nom, message pour Romane, conseil pour Matys]
+const PHASES = {
+  m: ['Phase menstruelle','Le corps travaille : repos, chaleur et douceur sont les bienvenus.','Un message réconfortant ou une livraison de son en-cas préféré peut beaucoup compter.'],
+  f: ['Phase folliculaire','L’énergie remonte souvent peu à peu.','C’est peut-être un bon moment pour prévoir un appel animé ou parler de vos projets.'],
+  o: ['Phase ovulatoire','Certaines personnes se sentent plus dynamiques ces jours-ci.','Chaque personne est différente : demande-lui simplement comment elle se sent.'],
+  l: ['Phase lutéale','Fatigue ou sensibilité peuvent apparaître. Allez-y en douceur.','Patience et écoute : évite d’attribuer ses émotions au cycle.']
+};
+let db, fs, auth, A, uid, arrets = [], enEdition = null, filtre = '', brouillon = false;
+let notes = [], periodes = [], jours = {}, durees = { cycle: 28, regles: 5 };
+
+// Dates au format AAAA-MM-JJ, calculées en UTC pour éviter les décalages
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const num = s => Date.parse(s) / 864e5;
+const depuis = n => new Date(n * 864e5).toISOString().slice(0,10);
+const joli = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' });
+const propre = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let choisi = iso(new Date()), mois = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+const alerte = e => { console.error(e); $('#alerte').textContent = e.code === 'permission-denied'
+  ? 'Accès refusé : vérifiez les règles Firestore et les UID.' : 'La synchronisation a échoué. Vérifiez la connexion.'; };
+// Pas d'« await » sur les écritures : hors ligne, elles partent au retour du réseau
+const ecrire = promesse => promesse.then(() => $('#alerte').textContent = '').catch(alerte);
+const ref = (col, id) => fs.doc(db, col, id);
+
+function ecouter() {
+  // includeMetadataChanges permet de savoir si les données viennent du serveur
+  const suivre = (cible, f) => arrets.push(fs.onSnapshot(cible, { includeMetadataChanges:true }, s => {
+    etat(!s.metadata.fromCache); f(s);
+  }, e => { etat(false); alerte(e); }));
+  const docs = s => s.docs.map(d => ({ id:d.id, ...d.data() }));
+  suivre(fs.collection(db,'notes'), s => { notes = docs(s); afficherNotes(); });
+  suivre(fs.collection(db,'periodes'), s => { periodes = docs(s).sort((a,b) => a.id.localeCompare(b.id)); afficherCycle(); });
+  suivre(fs.collection(db,'jours'), s => { jours = Object.fromEntries(docs(s).map(d => [d.id,d])); afficherCycle(); });
+  suivre(ref('reglages','cycle'), s => {
+    durees = { cycle:28, regles:5, ...s.data() };
+    const f = $('#durees');
+    if (!f.contains(document.activeElement)) { f.cycle.value = durees.cycle; f.regles.value = durees.regles; }
+    afficherCycle();
+  });
+}
+function etat(direct) {
+  const ok = direct && navigator.onLine;
+  $('#etat').textContent = ok ? 'En direct' : 'Hors ligne';
+  $('#etat').classList.toggle('direct', ok);
+}
+addEventListener('offline', () => etat(false));
+
+/* ---------- Notes ---------- */
+function afficherNotes() {
+  const q = $('#recherche').value.toLowerCase();
+  const vues = notes.filter(n => (!filtre || n.auteur === filtre) && `${n.titre} ${n.texte}`.toLowerCase().includes(q))
+    .sort((a,b) => (b.epingle - a.epingle) || (b.cree - a.cree));
+  $('#liste').innerHTML = vues.map(n => `<article class="note ${n.auteur === 'Matys' ? 'Matys' : 'Romane'}">
+    <small>${n.epingle ? '📌 ' : ''}${propre(n.auteur)}, le ${new Date(n.cree).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</small>
+    ${n.titre ? `<h2>${propre(n.titre)}</h2>` : ''}<p>${propre(n.texte)}</p>
+    <button data-modifier="${n.id}">Modifier</button> <button data-supprimer="${n.id}">Supprimer</button></article>`).join('')
+    || '<p class="discret">Aucun mot à afficher. Et si vous en écriviez un ?</p>';
+}
+function editer(n) {
+  const f = $('#note-form');
+  f.reset(); enEdition = n?.id ?? null;
+  f.auteur.value = n?.auteur ?? $('#prenom').value;
+  f.titre.value = n?.titre ?? ''; f.texte.value = n?.texte ?? ''; f.epingle.checked = !!n?.epingle;
+  $('#editeur').showModal();
+}
+
+/* ---------- Cycle ---------- */
+// Statut d'une date : règles saisies, prévisions, fenêtre fertile
+function statut(date) {
+  const d = num(date), P = durees.regles;
+  const i = periodes.findLastIndex(p => num(p.id) <= d);
+  if (i < 0) return {};
+  const debut = num(periodes[i].id), suivant = periodes[i+1];
+  const L = suivant ? num(suivant.id) - debut : durees.cycle;
+  const ecart = d - debut, j = ecart % L;
+  if (ecart < P) return { classe:'regles', phase:'m', j:ecart };
+  const classe = !suivant && ecart >= L && j < P ? 'prevues' : j === L-14 ? 'ovulation' : j >= L-19 && j <= L-13 ? 'fertile' : '';
+  const phase = j < P ? 'm' : j < L-15 ? 'f' : j <= L-13 ? 'o' : 'l';
+  return { classe, phase, j };
+}
+function afficherCycle() {
+  const auj = iso(new Date()), dernier = periodes.filter(p => p.id <= auj).at(-1);
+  let html = '<h2>Bienvenue</h2><p>Choisissez dans le calendrier le premier jour des dernières règles, puis indiquez qu’elles ont commencé.</p>', conseil = 'Les conseils apparaîtront après la première saisie.';
+  if (dernier) {
+    const ecart = num(auj) - num(dernier.id), retard = ecart - durees.cycle;
+    if (retard >= 0) {
+      html = `<h2>Règles attendues</h2><p>${retard ? `Prévues il y a ${retard} jour(s).` : 'Prévues aujourd’hui.'} Un cycle peut varier ; pensez à noter leur début.</p>`;
+      conseil = 'Reste à l’écoute, sans pression ni conclusions hâtives.';
+    } else {
+      const [nom, info, pourMatys] = PHASES[statut(auj).phase];
+      html = `<h2>${nom}</h2><p><b>Jour ${ecart+1}</b> du cycle. ${info}</p><p>Prochaines règles estimées le ${joli(depuis(num(dernier.id)+durees.cycle))}.</p>`;
+      conseil = pourMatys;
+    }
+  }
+  $('#phase').innerHTML = html; $('#astuce p').textContent = conseil;
+
+  // Calendrier (semaine commençant le lundi)
+  const a = mois.getFullYear(), m = mois.getMonth();
+  $('#mois').textContent = mois.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  let cases = ['L','M','M','J','V','S','D'].map(x => `<b>${x}</b>`).join('') + '<span></span>'.repeat((mois.getDay()+6)%7);
+  for (let n = 1; n <= new Date(a,m+1,0).getDate(); n++) {
+    const d = iso(new Date(a,m,n));
+    cases += `<button data-jour="${d}" aria-label="${joli(d)} ${statut(d).classe || ''}" class="${statut(d).classe || ''} ${d===auj?'auj':''} ${d===choisi?'choisi':''} ${jours[d]?'note-jour':''}">${n}</button>`;
+  }
+  $('#calendrier').innerHTML = cases;
+  if (!brouillon) afficherJour();
+
+  // Historique et durée moyenne observée (écarts plausibles seulement)
+  const longueurs = periodes.slice(1).map((p,i) => num(p.id)-num(periodes[i].id));
+  const valides = longueurs.filter(l => l >= 20 && l <= 45);
+  const moyenne = valides.length && Math.round(valides.reduce((s,l) => s+l, 0) / valides.length);
+  $('#historique').innerHTML = (moyenne ? `<p>Moyenne observée : <b>${moyenne} jours</b></p><button data-moyenne="${moyenne}">Utiliser cette moyenne</button>` : '')
+    + periodes.map((p,i) => `<div class="ligne"><p>${joli(p.id)}<br><small>${longueurs[i] ? `${longueurs[i]} jours` : 'Cycle en cours'}</small></p><button data-oublier="${p.id}">Retirer</button></div>`).reverse().join('');
+}
+function afficherJour() {
+  const f = $('#suivi'), j = jours[choisi] ?? {};
+  $('#jour-titre').textContent = joli(choisi);
+  f.flux.value = j.flux ?? ''; f.note.value = j.note ?? '';
+  $('#symptomes').innerHTML = SYMPTOMES.map(s => `<button type="button" aria-pressed="${!!j.symptomes?.includes(s)}" class="${j.symptomes?.includes(s)?'actif':''}">${s}</button>`).join('');
+  $('#debut').disabled = choisi > iso(new Date());
+}
+
+/* ---------- Événements ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.onglet) { $$('main').forEach(m => m.hidden = m.id !== d.onglet); $$('nav button').forEach(x => x.classList.toggle('actif', x === b)); }
+  if ('filtre' in d) { filtre = d.filtre; $$('#filtres button').forEach(x => x.classList.toggle('actif', x === b)); afficherNotes(); }
+  if (b.id === 'nouvelle') editer();
+  if (d.modifier) editer(notes.find(n => n.id === d.modifier));
+  if (d.supprimer && confirm('Supprimer ce mot pour vous deux ?')) ecrire(fs.deleteDoc(ref('notes', d.supprimer)));
+  if ('fermer' in d) b.closest('dialog').close();
+  if (b.id === 'ouvrir-reglages') $('#reglages').showModal();
+  if (d.themeChoix) theme(d.themeChoix);
+  if (d.jour) { choisi = d.jour; brouillon = false; afficherCycle(); }
+  if (b.closest('#symptomes')) { brouillon = true; b.setAttribute('aria-pressed', b.classList.toggle('actif')); }
+  if (b.id === 'prec' || b.id === 'suiv') { mois = new Date(mois.getFullYear(), mois.getMonth() + (b.id === 'suiv' ? 1 : -1), 1); afficherCycle(); }
+  if (b.id === 'debut' && confirm(`Noter un début de règles le ${joli(choisi)} ?`)) ecrire(fs.setDoc(ref('periodes', choisi), { cree:Date.now() }));
+  if (d.oublier && confirm('Retirer ce début de cycle ?')) ecrire(fs.deleteDoc(ref('periodes', d.oublier)));
+  if (d.moyenne) ecrire(fs.setDoc(ref('reglages','cycle'), { cycle:+d.moyenne }, { merge:true }));
+  if (b.id === 'deconnexion') { $('#reglages').close(); A.signOut(auth).catch(alerte); }
+  if (b.id === 'export') exporter();
+});
+$('#recherche').oninput = afficherNotes;
+$('#suivi').oninput = () => brouillon = true;
+$('#note-form').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  const n = { auteur:f.auteur.value, titre:f.titre.value.trim(), texte:f.texte.value.trim(), epingle:f.epingle.checked, modifie:Date.now() };
+  if (!n.texte) return;
+  ecrire(enEdition ? fs.updateDoc(ref('notes', enEdition), n) : fs.addDoc(fs.collection(db,'notes'), { ...n, cree:Date.now() }));
+  $('#editeur').close();
+};
+$('#suivi').onsubmit = e => {
+  e.preventDefault();
+  const j = { flux:e.target.flux.value, note:e.target.note.value.trim(), symptomes:$$('#symptomes .actif').map(b => b.textContent) };
+  brouillon = false;
+  // Une journée vidée est supprimée
+  ecrire(j.flux || j.note || j.symptomes.length ? fs.setDoc(ref('jours', choisi), j) : fs.deleteDoc(ref('jours', choisi)));
+};
+$('#durees').onsubmit = e => {
+  e.preventDefault();
+  ecrire(fs.setDoc(ref('reglages','cycle'), { cycle:+e.target.cycle.value, regles:+e.target.regles.value }));
+  document.activeElement.blur();
+};
+
+/* ---------- Paramètres propres à chaque appareil ---------- */
+const memoire = (cle, val) => { try { if (val !== undefined) localStorage.setItem(cle, val); return localStorage.getItem(cle); } catch { return null; } };
+function theme(nom = document.documentElement.dataset.theme) {
+  const r = document.documentElement;
+  r.dataset.theme = memoire('theme', nom) ?? nom;
+  $('meta[name=theme-color]').content = r.dataset.sombre === 'oui' ? '#131a23' : nom === 'matys' ? '#0047ab' : '#587ea4';
+  $$('[data-theme-choix]').forEach(b => b.classList.toggle('actif', b.dataset.themeChoix === nom));
+}
+$('#sombre').checked = memoire('sombre') === 'oui';
+$('#sombre').onchange = e => { const v = e.target.checked ? 'oui' : 'non'; memoire('sombre', v); document.documentElement.dataset.sombre = v; theme(); };
+$('#prenom').onchange = e => memoire('prenom-' + uid, e.target.value);
+function exporter() {
+  const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees }, null, 2);
+  const lien = Object.assign(document.createElement('a'), { href:URL.createObjectURL(new Blob([contenu], { type:'application/json' })), download:`romane-matys-${iso(new Date())}.json` });
+  lien.click(); setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
+}
+
+/* ---------- Démarrage ---------- */
+async function demarrer() {
+  window.lucide?.createIcons(); theme();
+  if (firebaseConfig.apiKey.startsWith('VOTRE')) {
+    $('#chargement').textContent = 'Presque prêt : renseignez vos clés dans firebase-config.js (voir le guide).';
+    return;
+  }
+  const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const [App, Auth, Store] = await Promise.all(['app','auth','firestore'].map(n => import(`${base}firebase-${n}.js`)));
+  A = Auth; fs = Store;
+  const app = App.initializeApp(firebaseConfig);
+  auth = A.getAuth(app); // la session reste mémorisée sur le téléphone
+  db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache() });
+  $('#connexion').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, msg = f.querySelector('.erreur');
+    msg.textContent = 'Connexion…';
+    try { await A.signInWithEmailAndPassword(auth, f.email.value, f.mdp.value); msg.textContent = ''; f.reset(); }
+    catch (err) { msg.textContent = err.code === 'auth/network-request-failed' ? 'Pas de réseau. Réessayez.' : 'Connexion impossible. Vérifiez l’email et le mot de passe.'; }
+  };
+  A.onAuthStateChanged(auth, user => {
+    arrets.forEach(stop => stop()); arrets = [];
+    $('#chargement').hidden = true; $('#connexion').hidden = !!user; $('#app').hidden = !user;
+    if (!user) { notes = []; periodes = []; jours = {}; $('#liste').innerHTML = ''; return; }
+    uid = user.uid;
+    $('#prenom').value = memoire('prenom-' + uid) || (user.email.toLowerCase().includes('matys') ? 'Matys' : 'Romane');
+    ecouter();
+  });
+}
+demarrer().catch(e => { console.error(e); $('#chargement').hidden = false; $('#chargement').textContent = 'Impossible de démarrer. Vérifiez la connexion et firebase-config.js, puis rechargez la page.'; });
