@@ -117,3 +117,18 @@ main .carte:nth-of-type(2){animation-delay:.08s}
 .emojis .actif,nav .actif svg,.pastilles .actif{animation:pop .35s ease}
 dialog[open]{animation:monte .3s ease}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* Accueil et agenda */
+nav{grid-template-columns:repeat(6,1fr);gap:0}
+nav button{font-size:.62rem;padding:.45rem 0;min-width:0}
+.compteur{text-align:center}
+#duree{font:600 1.6rem Fraunces,Georgia,serif;color:var(--c)}
+#chrono{display:flex;justify-content:center;gap:.6rem}
+#chrono span{min-width:4.2rem;padding:.6rem;border-radius:20px;background:var(--fond);font-size:.75rem}
+#chrono b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.evenement{display:flex;gap:.8rem;margin:.6rem 0;padding:.8rem;border-radius:20px;background:color-mix(in srgb,var(--e) 18%,var(--carte))}
+.evenement>span{font-size:1.8rem}
+.evenement small{display:block;color:var(--doux)}
+.evenement button{font-size:.8rem;margin:.4rem .2rem 0 0}
+input[type=color]{height:48px;padding:.3rem}
+#ag-grille small{display:block;font-size:.65rem;line-height:1}

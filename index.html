@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script>
 // Applique le thème avant l'affichage (évite le flash)
 try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
@@ -36,11 +36,17 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
       <span class="duo" aria-hidden="true"></span><div class="titre"><h1>Romane & Matys</h1><span id="etat">Hors ligne</span></div>
       <button class="icone" id="ouvrir-reglages" aria-label="Paramètres"><i data-lucide="settings">⚙</i></button>
     </div>
-    <nav><button data-onglet="notes" class="actif"><i data-lucide="sticky-note"></i>Notes</button><button data-onglet="humeur"><i data-lucide="smile"></i>Humeur</button><button data-onglet="dessin"><i data-lucide="brush"></i>Dessin</button><button data-onglet="cycle"><i data-lucide="moon"></i>Cycle</button></nav>
+    <nav><button data-onglet="accueil" class="actif"><i data-lucide="home"></i>Accueil</button><button data-onglet="notes"><i data-lucide="sticky-note"></i>Notes</button><button data-onglet="humeur"><i data-lucide="smile"></i>Humeur</button><button data-onglet="dessin"><i data-lucide="brush"></i>Dessin</button><button data-onglet="agenda"><i data-lucide="calendar-heart"></i>Agenda</button><button data-onglet="cycle"><i data-lucide="moon"></i>Cycle</button></nav>
   </header>
   <p id="alerte" class="erreur" role="alert"></p>
 
-  <main id="notes">
+  <main id="accueil">
+    <div id="accueil-humeurs" class="duo-cartes"></div>
+    <section class="carte compteur"><h2>Ensemble depuis</h2><p id="duree"></p><div id="chrono"></div><p class="discret">Vendredi 29 novembre 2024 à 19h38</p></section>
+    <section class="carte"><h2>Rappels</h2><div id="rappels"></div></section>
+  </main>
+
+  <main id="notes" hidden>
     <input id="recherche" type="search" placeholder="Rechercher un mot" aria-label="Rechercher">
     <div class="pastilles" id="filtres">
       <button data-filtre="" class="actif">Toutes</button><button data-filtre="Romane">Romane</button><button data-filtre="Matys">Matys</button>
@@ -65,6 +71,26 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
     <label>Épaisseur<input type="range" id="taille" min="4" max="60" value="12"></label>
     <canvas id="toile" width="1000" height="1250" aria-label="Dessin partagé"></canvas>
     <div class="outils"><button id="annuler">Annuler mon trait</button><button id="image">Garder l’image</button><button id="effacer">Tout effacer</button></div>
+  </main>
+
+  <main id="agenda" hidden>
+    <section class="carte">
+      <div class="ligne"><button class="icone" data-pas="-1" aria-label="Mois précédent">‹</button><h2 id="ag-mois"></h2><button class="icone" data-pas="1" aria-label="Mois suivant">›</button></div>
+      <div id="ag-grille" class="grille"></div>
+      <div id="ag-liste"></div>
+    </section>
+    <form class="carte" id="ev-form">
+      <h2 id="ev-entete">Ajouter une date</h2>
+      <label>Titre<input name="titre" maxlength="80" required></label>
+      <label>Date<input type="date" name="date" required></label>
+      <label>Heure (facultatif)<input type="time" name="heure"></label>
+      <label>Icône<select name="emoji"><option>❤️</option><option>✈️</option><option>🎂</option><option>🎉</option><option>🍿</option><option>🍽️</option><option>📞</option><option>📚</option><option>🏥</option><option>⭐</option></select></label>
+      <label>Couleur<input type="color" name="couleur" value="#e0607e"></label>
+      <label>Rappel sur l’accueil<select name="rappel"><option value="-1">Aucun</option><option value="0">Le jour même</option><option value="1">1 jour avant</option><option value="7" selected>1 semaine avant</option><option value="30">1 mois avant</option><option value="365">Dès maintenant</option></select></label>
+      <label class="coche"><input type="checkbox" name="annuel"> Chaque année</label>
+      <button class="principal">Enregistrer la date</button>
+      <button type="button" id="ev-annuler">Vider le formulaire</button>
+    </form>
   </main>
 
   <main id="cycle" hidden>
@@ -123,6 +149,6 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

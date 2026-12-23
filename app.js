@@ -10,6 +10,7 @@ const PHASES = {
   o: ['Phase ovulatoire','Certaines personnes se sentent plus dynamiques ces jours-ci.','Chaque personne est différente : demande-lui simplement comment elle se sent.'],
   l: ['Phase lutéale','Fatigue ou sensibilité peuvent apparaître. Allez-y en douceur.','Patience et écoute : évite d’attribuer ses émotions au cycle.']
 };
+let evenements = [], agJour = '', evModifie = null;
 let db, fs, auth, A, uid, arrets = [], enEdition = null, filtre = '', brouillon = false;
 let notes = [], periodes = [], jours = {}, durees = { cycle: 28, regles: 5 };
 let humeurs = [], traits = [], trait = null, couleur = '#1f2a37', emoji = '';
@@ -41,6 +42,7 @@ function ecouter() {
   suivre(fs.collection(db,'jours'), s => { jours = Object.fromEntries(docs(s).map(d => [d.id,d])); afficherCycle(); });
   suivre(fs.collection(db,'humeurs'), s => { humeurs = docs(s); afficherHumeurs(); });
   suivre(fs.collection(db,'dessins'), s => { traits = docs(s).sort((a,b) => a.cree - b.cree); redessiner(); });
+  suivre(fs.collection(db,'evenements'), s => { evenements = docs(s); afficherAgenda(); });
   suivre(ref('reglages','cycle'), s => {
     durees = { cycle:28, regles:5, ...s.data() };
     const f = $('#durees');
@@ -89,7 +91,7 @@ function editer(n) {
 /* ---------- Humeur : un document par personne et par jour ---------- */
 function afficherHumeurs() {
   const auj = iso(new Date()), trouver = (d, qui) => humeurs.find(h => h.id === `${d}_${qui}`);
-  $('#humeurs-jour').innerHTML = ['Romane','Matys'].map(qui => {
+  $('#humeurs-jour').innerHTML = $('#accueil-humeurs').innerHTML = ['Romane','Matys'].map(qui => {
     const h = trouver(auj, qui);
     return `<article class="bulle ${qui}"><b>${qui}</b><span>${h ? propre(h.emoji) : '…'}</span><small>${h ? propre(h.mot || EMOJIS.find(x => x[0] === h.emoji)?.[1]) : 'Pas encore dit'}</small></article>`;
   }).join('');
@@ -148,6 +150,67 @@ function demander(texte) {
   const d = $('#confirmation');
   d.querySelector('p').textContent = texte; d.returnValue = ''; d.showModal();
   return new Promise(ok => d.addEventListener('close', () => ok(d.returnValue === 'oui'), { once:true }));
+}
+
+/* ---------- Agenda et accueil ---------- */
+const DEBUT = new Date(2024, 10, 29, 19, 38); // début de notre relation
+let agMois = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+const leJour = (ev, d) => ev.date === d || (ev.annuel && d > ev.date && d.slice(5) === ev.date.slice(5));
+function prochaine(ev, auj) {
+  if (!ev.annuel || ev.date >= auj) return ev.date;
+  const annee = +auj.slice(0,4), d = annee + ev.date.slice(4);
+  return d >= auj ? d : (annee+1) + ev.date.slice(4);
+}
+const carteEv = (ev, info, actions = '') => `<div class="evenement" style="--e:${propre(ev.couleur)}"><span>${propre(ev.emoji)}</span><div><b>${propre(ev.titre)}</b><small>${info}</small>${actions}</div></div>`;
+function afficherAgenda() {
+  const a = agMois.getFullYear(), m = agMois.getMonth(), auj = iso(new Date());
+  agJour ||= auj;
+  $('#ag-mois').textContent = agMois.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  let cases = ['L','M','M','J','V','S','D'].map(x => `<b>${x}</b>`).join('') + '<span></span>'.repeat((agMois.getDay()+6)%7);
+  for (let n = 1; n <= new Date(a,m+1,0).getDate(); n++) {
+    const d = iso(new Date(a,m,n)), ev = evenements.find(x => leJour(x,d));
+    cases += `<button type="button" data-ag="${d}" class="${d===auj?'auj':''} ${d===agJour?'choisi':''}" ${ev ? `style="background:${propre(ev.couleur)}55"` : ''}>${n}${ev ? `<small>${propre(ev.emoji)}</small>` : ''}</button>`;
+  }
+  $('#ag-grille').innerHTML = cases;
+  $('#ag-liste').innerHTML = `<h2>${joli(agJour)}</h2>` + (evenements.filter(x => leJour(x,agJour)).map(ev => carteEv(ev, propre(ev.heure || 'Toute la journée'), `<button data-ev="${ev.id}">Modifier</button> <button data-ev-suppr="${ev.id}">Supprimer</button>`)).join('') || '<p class="discret">Rien de prévu ce jour-là.</p>');
+  // Rappels : les dates dont le délai de rappel est atteint
+  $('#rappels').innerHTML = evenements.map(ev => ({ ev, d:prochaine(ev, auj) }))
+    .map(x => ({ ...x, reste:num(x.d) - num(auj) }))
+    .filter(x => x.ev.rappel >= 0 && x.reste >= 0 && x.reste <= x.ev.rappel)
+    .sort((x,y) => x.reste - y.reste)
+    .map(x => carteEv(x.ev, `${x.reste === 0 ? 'Aujourd’hui' : x.reste === 1 ? 'Demain' : `Dans ${x.reste} jours`}${x.ev.heure ? ' à ' + propre(x.ev.heure) : ''}`)).join('') || '<p class="discret">Aucun rappel pour le moment.</p>';
+}
+function chrono() {
+  if ($('#accueil').hidden) return;
+  const maintenant = new Date(), plus = n => { const d = new Date(DEBUT); d.setMonth(d.getMonth()+n); return d; };
+  let mois = 0; while (plus(mois+1) <= maintenant) mois++;
+  let s = Math.floor((maintenant - plus(mois)) / 1000);
+  const j = Math.floor(s/86400); s %= 86400;
+  const ans = Math.floor(mois/12);
+  $('#duree').textContent = `${ans} an${ans>1?'s':''}, ${mois%12} mois et ${j} jour${j>1?'s':''}`;
+  $('#chrono').innerHTML = [[Math.floor(s/3600),'h'],[Math.floor(s/60)%60,'min'],[s%60,'s']].map(([v,u]) => `<span><b>${v}</b>${u}</span>`).join('');
+}
+setInterval(chrono, 1000); chrono();
+function remplir(ev) {
+  const f = $('#ev-form'); f.reset(); evModifie = ev?.id ?? null;
+  $('#ev-entete').textContent = ev ? 'Modifier la date' : 'Ajouter une date';
+  f.date.value = ev?.date ?? agJour;
+  if (ev) { ['titre','heure','emoji','couleur','rappel'].forEach(c => f.elements[c].value = ev[c]); f.annuel.checked = ev.annuel; }
+}
+$('#ev-form').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target, ev = { titre:f.titre.value.trim(), date:f.date.value, heure:f.heure.value, emoji:f.emoji.value, couleur:f.couleur.value, rappel:+f.rappel.value, annuel:f.annuel.checked };
+  if (!ev.titre) return;
+  agJour = ev.date; agMois = new Date(+ev.date.slice(0,4), +ev.date.slice(5,7)-1, 1);
+  ecrire(evModifie ? fs.setDoc(ref('evenements', evModifie), ev) : fs.addDoc(fs.collection(db,'evenements'), ev));
+  remplir(); afficherAgenda();
+};
+// Animation d'entrée rejouée à chaque changement d'onglet
+function animer(page) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  page.querySelectorAll('.carte, .note, .bulle, .outils, #toile').forEach((el, i) => el.animate(
+    [{ opacity:0, transform:'translateY(24px) scale(.96)' }, { opacity:1, transform:'none' }],
+    { duration:450, delay:Math.min(i,6)*70, easing:'ease-out', fill:'backwards' }));
 }
 
 /* ---------- Cycle ---------- */
@@ -217,6 +280,12 @@ document.addEventListener('click', e => {
   if (d.supprimer) demander('Supprimer ce mot pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('notes', d.supprimer))));
   if (d.emoji) { emoji = d.emoji; afficherHumeurs(); }
   if (d.onglet === 'humeur') afficherHumeurs();
+  if (d.onglet) { if (d.onglet === 'accueil' || d.onglet === 'agenda') { afficherAgenda(); chrono(); } animer($('#' + d.onglet)); }
+  if (d.ag) { agJour = d.ag; if (!evModifie) $('#ev-form').date.value = agJour; afficherAgenda(); }
+  if (d.pas) { agMois = new Date(agMois.getFullYear(), agMois.getMonth() + +d.pas, 1); afficherAgenda(); }
+  if (d.ev) { remplir(evenements.find(x => x.id === d.ev)); $('#ev-form').scrollIntoView({ behavior:'smooth' }); }
+  if (d.evSuppr) demander('Supprimer cette date pour vous deux ?').then(ok => { if (ok) { ecrire(fs.deleteDoc(ref('evenements', d.evSuppr))); if (evModifie === d.evSuppr) remplir(); } });
+  if (b.id === 'ev-annuler') remplir();
   if (d.couleur) { couleur = d.couleur; $$('#couleurs button').forEach(x => x.classList.toggle('actif', x === b)); }
   if (b.id === 'annuler') { const t = traits.findLast(t => t.auteur === uid); if (t) ecrire(fs.deleteDoc(ref('dessins', t.id))); }
   if (b.id === 'effacer') demander('Effacer tout le dessin pour vous deux ?').then(ok => ok && toutEffacer());
@@ -312,7 +381,7 @@ $('#sombre').checked = memoire('sombre') === 'oui';
 $('#sombre').onchange = e => { const v = e.target.checked ? 'oui' : 'non'; memoire('sombre', v); document.documentElement.dataset.sombre = v; theme(); };
 $('#prenom').onchange = e => memoire('prenom-' + uid, e.target.value);
 function exporter() {
-  const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees, humeurs, dessins:traits }, null, 2);
+  const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees, humeurs, dessins:traits, evenements }, null, 2);
   const lien = Object.assign(document.createElement('a'), { href:URL.createObjectURL(new Blob([contenu], { type:'application/json' })), download:`romane-matys-${iso(new Date())}.json` });
   lien.click(); setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
 }
@@ -340,7 +409,7 @@ async function demarrer() {
   A.onAuthStateChanged(auth, user => {
     arrets.forEach(stop => stop()); arrets = [];
     $('#chargement').hidden = true; $('#connexion').hidden = !!user; $('#app').hidden = !user;
-    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; redessiner(); $('#liste').innerHTML = ''; return; }
+    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
     uid = user.uid;
     $('#prenom').value = memoire('prenom-' + uid) || (user.email.toLowerCase().includes('matys') ? 'Matys' : 'Romane');
     ecouter();
