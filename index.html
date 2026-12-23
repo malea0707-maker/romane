@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="R & M">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-180.png">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
 <script>
 // Applique le thème avant l'affichage (évite le flash)
 try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
@@ -33,10 +33,10 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 <div id="app" hidden>
   <header>
     <div class="ligne">
-      <div><h1>Romane & Matys</h1><span id="etat">Hors ligne</span></div>
+      <span class="duo" aria-hidden="true"></span><div class="titre"><h1>Romane & Matys</h1><span id="etat">Hors ligne</span></div>
       <button class="icone" id="ouvrir-reglages" aria-label="Paramètres"><i data-lucide="settings">⚙</i></button>
     </div>
-    <nav><button data-onglet="notes" class="actif">Notes</button><button data-onglet="cycle">Cycle</button></nav>
+    <nav><button data-onglet="notes" class="actif"><i data-lucide="sticky-note"></i>Notes</button><button data-onglet="humeur"><i data-lucide="smile"></i>Humeur</button><button data-onglet="dessin"><i data-lucide="brush"></i>Dessin</button><button data-onglet="cycle"><i data-lucide="moon"></i>Cycle</button></nav>
   </header>
   <p id="alerte" class="erreur" role="alert"></p>
 
@@ -47,6 +47,24 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
     </div>
     <div id="liste"></div>
     <button id="nouvelle" class="principal flottant">Écrire un mot</button>
+  </main>
+
+  <main id="humeur" hidden>
+    <div id="humeurs-jour" class="duo-cartes"></div>
+    <form class="carte" id="humeur-form">
+      <h2>Comment tu te sens ?</h2>
+      <div class="emojis" id="emojis"></div>
+      <label>Un petit mot (facultatif)<input name="mot" maxlength="120"></label>
+      <button class="principal">Partager mon humeur</button>
+    </form>
+    <section class="carte"><h2>Ces 7 derniers jours</h2><div id="semaine"></div></section>
+  </main>
+
+  <main id="dessin" hidden>
+    <div class="pastilles couleurs" id="couleurs"></div>
+    <label>Épaisseur<input type="range" id="taille" min="4" max="60" value="12"></label>
+    <canvas id="toile" width="1000" height="1250" aria-label="Dessin partagé"></canvas>
+    <div class="outils"><button id="annuler">Annuler mon trait</button><button id="image">Garder l’image</button><button id="effacer">Tout effacer</button></div>
   </main>
 
   <main id="cycle" hidden>
@@ -76,6 +94,8 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
   </main>
 </div>
 
+<dialog id="confirmation"><form method="dialog"><p></p><button value="oui" class="principal">Oui</button><button value="non">Annuler</button></form></dialog>
+
 <dialog id="editeur">
   <form id="note-form">
     <h2>Un petit mot</h2>
@@ -100,6 +120,6 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

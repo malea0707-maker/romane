@@ -55,3 +55,46 @@ nav button{border:0;background:none}
 dialog{width:min(30rem,94vw);max-height:90dvh;border:1px solid var(--bord);border-radius:24px;background:var(--carte);color:var(--texte);padding:1.3rem}
 dialog::backdrop{background:#0b1a2e80}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== Nouvelle apparence ===== */
+body{background:radial-gradient(90% 40% at 0 0,color-mix(in srgb,var(--romane) 22%,transparent),transparent),radial-gradient(90% 40% at 100% 0,color-mix(in srgb,var(--matys) 16%,transparent),transparent),var(--fond);background-attachment:fixed;min-height:100dvh}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600}
+h1{font-size:1.5rem;color:var(--texte)}h2{font-size:1.2rem}
+#app{padding-bottom:7rem}
+.titre{flex:1;margin-left:.3rem}
+.duo{width:46px;height:30px;background:radial-gradient(circle at 15px 15px,var(--romane) 14px,transparent 15px),radial-gradient(circle at 31px 15px,color-mix(in srgb,var(--matys) 85%,transparent) 14px,transparent 15px)}
+.carte{border:0;border-radius:28px;padding:1.4rem;box-shadow:0 10px 30px color-mix(in srgb,var(--c) 13%,transparent)}
+button{border-radius:99px}
+button:active{transform:scale(.96)}
+input,select,textarea{background:var(--fond);border-color:transparent}
+.principal{background:linear-gradient(135deg,var(--bouton),color-mix(in srgb,var(--bouton) 70%,#8a7fd6));border:0}
+/* Barre d'onglets en bas, à portée de pouce */
+nav{position:fixed;z-index:5;left:50%;translate:-50%;bottom:calc(.6rem + env(safe-area-inset-bottom));width:min(32rem,94vw);grid-template-columns:repeat(4,1fr);background:var(--carte);border-radius:30px;padding:.4rem;margin:0;box-shadow:0 10px 35px #0003}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.72rem;padding:.45rem 0;color:var(--doux);border-radius:24px}
+nav .actif{background:color-mix(in srgb,var(--c) 16%,var(--carte));color:var(--c)}
+.flottant{bottom:calc(6rem + env(safe-area-inset-bottom));z-index:4}
+#notes{padding-bottom:4rem}
+.note,.note.Matys{border:0;border-radius:26px;background:linear-gradient(145deg,color-mix(in srgb,var(--a) 24%,var(--carte)),color-mix(in srgb,var(--a) 8%,var(--carte)));box-shadow:0 10px 24px color-mix(in srgb,var(--a) 18%,transparent)}
+.note h2{margin-top:.5rem}
+.note button{background:var(--carte);border:0;margin-right:.3rem;padding:.6rem 1.1rem}
+dialog{border:0;border-radius:30px;box-shadow:0 20px 60px #0005}
+/* Humeur */
+.duo-cartes{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1rem}
+.bulle{--a:var(--romane);text-align:center;padding:1.2rem .6rem;border-radius:32px;background:color-mix(in srgb,var(--a) 20%,var(--carte));overflow-wrap:anywhere}
+.bulle.Matys{--a:var(--matys)}
+.bulle span{display:block;font-size:3.6rem;line-height:1.4}
+.bulle small{display:block;color:var(--doux)}
+.emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:.5rem}
+.emojis button{font-size:1.9rem;border-radius:22px;padding:.5rem 0;border:2px solid transparent;background:var(--fond)}
+.emojis small{display:block;font-size:.68rem;color:var(--doux)}
+.emojis .actif{border-color:var(--c)}
+.jour{padding:.6rem 0;border-bottom:1px solid var(--bord)}
+.jour span:first-child{flex:1;text-transform:capitalize}
+/* Dessin : la feuille reste blanche, même en mode sombre */
+.couleurs{justify-content:space-between;flex-wrap:nowrap;gap:.2rem}
+.couleurs button,.couleurs .actif{width:36px;height:36px;min-height:0;padding:0;background:var(--p);color:#333;border:3px solid var(--carte)}
+.couleurs .actif{outline:3px solid var(--c)}
+#taille{padding:0;background:none;accent-color:var(--c)}
+#toile{display:block;width:100%;max-width:56vh;margin:auto;aspect-ratio:4/5;background:#fff;border-radius:26px;touch-action:none;box-shadow:0 12px 35px #0002}
+.outils{display:flex;gap:.4rem;margin-top:.8rem}
+.outils button{flex:1;font-size:.8rem;padding:.5rem}
