@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=7">
 <script>
 // Applique le thème avant l'affichage (évite le flash)
 try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
@@ -70,7 +70,8 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
     <div class="pastilles couleurs" id="couleurs"></div>
     <label>Épaisseur<input type="range" id="taille" min="4" max="60" value="12"></label>
     <canvas id="toile" width="1000" height="1250" aria-label="Dessin partagé"></canvas>
-    <div class="outils"><button id="annuler">Annuler mon trait</button><button id="image">Garder l’image</button><button id="effacer">Tout effacer</button></div>
+    <div class="outils"><button id="annuler">Annuler mon trait</button><button id="image">Garder l’image</button><button id="effacer">Tout effacer</button><button id="reponse" class="principal">Réponse</button></div>
+    <section class="carte"><h2>Nos dessins</h2><div id="galerie"></div></section>
   </main>
 
   <main id="agenda" hidden>
@@ -149,6 +150,6 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

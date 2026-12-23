@@ -10,7 +10,7 @@ const PHASES = {
   o: ['Phase ovulatoire','Certaines personnes se sentent plus dynamiques ces jours-ci.','Chaque personne est différente : demande-lui simplement comment elle se sent.'],
   l: ['Phase lutéale','Fatigue ou sensibilité peuvent apparaître. Allez-y en douceur.','Patience et écoute : évite d’attribuer ses émotions au cycle.']
 };
-let evenements = [], agJour = '', evModifie = null;
+let galerie = [], evenements = [], agJour = '', evModifie = null;
 let db, fs, auth, A, uid, arrets = [], enEdition = null, filtre = '', brouillon = false;
 let notes = [], periodes = [], jours = {}, durees = { cycle: 28, regles: 5 };
 let humeurs = [], traits = [], trait = null, couleur = '#1f2a37', emoji = '';
@@ -43,6 +43,8 @@ function ecouter() {
   suivre(fs.collection(db,'humeurs'), s => { humeurs = docs(s); afficherHumeurs(); });
   suivre(fs.collection(db,'dessins'), s => { traits = docs(s).sort((a,b) => a.cree - b.cree); redessiner(); });
   suivre(fs.collection(db,'evenements'), s => { evenements = docs(s); afficherAgenda(); });
+  // Album : seuls les 50 derniers sont chargés, pour économiser les lectures
+  suivre(fs.query(fs.collection(db,'galerie'), fs.orderBy('cree','desc'), fs.limit(50)), s => { galerie = docs(s); afficherGalerie(); });
   suivre(ref('reglages','cycle'), s => {
     durees = { cycle:28, regles:5, ...s.data() };
     const f = $('#durees');
@@ -144,6 +146,23 @@ function garderImage() {
   const c = Object.assign(document.createElement('canvas'), { width:1000, height:1250 }), x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0,0,1000,1250); x.drawImage(toile,0,0);
   Object.assign(document.createElement('a'), { href:c.toDataURL(), download:`dessin-${iso(new Date())}.png` }).click();
+}
+function afficherGalerie() {
+  $('#galerie').innerHTML = galerie.map(g => `<figure><img src="${propre(g.image)}" alt="Dessin de ${propre(g.auteur)}" loading="lazy"><figcaption>${propre(g.auteur)}, le ${new Date(g.cree).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}<button data-retirer="${g.id}">Supprimer</button></figcaption></figure>`).join('')
+    || '<p class="discret">Aucun dessin gardé pour le moment.</p>';
+}
+// Range le dessin dans l'album (une image légère) puis libère la feuille
+function archiver() {
+  const c = Object.assign(document.createElement('canvas'), { width:600, height:750 }), x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0,0,600,750); x.drawImage(toile,0,0,600,750);
+  const image = c.toDataURL('image/jpeg', .75), aRetirer = [...traits];
+  let lot = fs.writeBatch(db);
+  lot.set(fs.doc(fs.collection(db,'galerie')), { image, auteur:$('#prenom').value, cree:Date.now() });
+  aRetirer.forEach((t, i) => {
+    lot.delete(ref('dessins', t.id));
+    if ((i+1) % 400 === 0) { ecrire(lot.commit()); lot = fs.writeBatch(db); }
+  });
+  ecrire(lot.commit());
 }
 // Fenêtre de confirmation intégrée (remplace confirm(), capricieux sur certains téléphones)
 function demander(texte) {
@@ -290,6 +309,11 @@ document.addEventListener('click', e => {
   if (b.id === 'annuler') { const t = traits.findLast(t => t.auteur === uid); if (t) ecrire(fs.deleteDoc(ref('dessins', t.id))); }
   if (b.id === 'effacer') demander('Effacer tout le dessin pour vous deux ?').then(ok => ok && toutEffacer());
   if (b.id === 'image') garderImage();
+  if (b.id === 'reponse') {
+    if (!traits.length) $('#alerte').textContent = 'La feuille est vide : dessinez d’abord quelque chose.';
+    else demander('Ranger ce dessin dans l’album et ouvrir une feuille blanche ?').then(ok => ok && archiver());
+  }
+  if (d.retirer) demander('Supprimer ce dessin de l’album pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('galerie', d.retirer))));
   if ('fermer' in d) b.closest('dialog').close();
   if (b.id === 'ouvrir-reglages') $('#reglages').showModal();
   if (d.themeChoix) { memoire('couleur', ''); theme(d.themeChoix); }
@@ -381,7 +405,7 @@ $('#sombre').checked = memoire('sombre') === 'oui';
 $('#sombre').onchange = e => { const v = e.target.checked ? 'oui' : 'non'; memoire('sombre', v); document.documentElement.dataset.sombre = v; theme(); };
 $('#prenom').onchange = e => memoire('prenom-' + uid, e.target.value);
 function exporter() {
-  const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees, humeurs, dessins:traits, evenements }, null, 2);
+  const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees, humeurs, dessins:traits, evenements, galerie }, null, 2);
   const lien = Object.assign(document.createElement('a'), { href:URL.createObjectURL(new Blob([contenu], { type:'application/json' })), download:`romane-matys-${iso(new Date())}.json` });
   lien.click(); setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
 }
@@ -409,7 +433,7 @@ async function demarrer() {
   A.onAuthStateChanged(auth, user => {
     arrets.forEach(stop => stop()); arrets = [];
     $('#chargement').hidden = true; $('#connexion').hidden = !!user; $('#app').hidden = !user;
-    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
+    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
     uid = user.uid;
     $('#prenom').value = memoire('prenom-' + uid) || (user.email.toLowerCase().includes('matys') ? 'Matys' : 'Romane');
     ecouter();

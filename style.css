@@ -132,3 +132,11 @@ nav button{font-size:.62rem;padding:.45rem 0;min-width:0}
 .evenement button{font-size:.8rem;margin:.4rem .2rem 0 0}
 input[type=color]{height:48px;padding:.3rem}
 #ag-grille small{display:block;font-size:.65rem;line-height:1}
+
+/* Album : on fait défiler les dessins avec le doigt */
+.outils{flex-wrap:wrap}
+#galerie{display:flex;gap:.8rem;overflow-x:auto;scroll-snap-type:x mandatory}
+#galerie figure{flex:0 0 82%;margin:0;scroll-snap-align:center;text-align:center}
+#galerie img{width:100%;aspect-ratio:4/5;background:#fff;border-radius:20px}
+#galerie figcaption{font-size:.8rem;color:var(--doux)}
+#galerie button{display:block;margin:.4rem auto;font-size:.75rem}
