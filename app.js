@@ -153,7 +153,7 @@ function demander(texte) {
 }
 
 /* ---------- Agenda et accueil ---------- */
-const DEBUT = new Date(2024, 10, 29, 19, 38); // début de notre relation
+const DEBUT = new Date(2026, 10, 29, 19, 38); // début de notre relation
 let agMois = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 const leJour = (ev, d) => ev.date === d || (ev.annuel && d > ev.date && d.slice(5) === ev.date.slice(5));
 function prochaine(ev, auj) {
@@ -187,7 +187,7 @@ function chrono() {
   let s = Math.floor((maintenant - plus(mois)) / 1000);
   const j = Math.floor(s/86400); s %= 86400;
   const ans = Math.floor(mois/12);
-  $('#duree').textContent = `${ans} an${ans>1?'s':''}, ${mois%12} mois et ${j} jour${j>1?'s':''}`;
+  $('#duree').textContent = [ans && `${ans} an${ans>1?'s':''}`, mois%12 && `${mois%12} mois`, `${j} jour${j>1?'s':''}`].filter(Boolean).join(', ');
   $('#chrono').innerHTML = [[Math.floor(s/3600),'h'],[Math.floor(s/60)%60,'min'],[s%60,'s']].map(([v,u]) => `<span><b>${v}</b>${u}</span>`).join('');
 }
 setInterval(chrono, 1000); chrono();
