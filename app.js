@@ -56,15 +56,27 @@ function etat(direct) {
 addEventListener('offline', () => etat(false));
 
 /* ---------- Notes ---------- */
+let htmlNotes = '';
+const dejaVues = new Set();
 function afficherNotes() {
   const q = $('#recherche').value.toLowerCase();
   const vues = notes.filter(n => (!filtre || n.auteur === filtre) && `${n.titre} ${n.texte}`.toLowerCase().includes(q))
     .sort((a,b) => (b.epingle - a.epingle) || (b.cree - a.cree));
-  $('#liste').innerHTML = vues.map(n => `<article class="note ${n.auteur === 'Matys' ? 'Matys' : 'Romane'}">
+  const html = vues.map(n => `<article class="note ${n.auteur === 'Matys' ? 'Matys' : 'Romane'}">
     <small>${n.epingle ? '📌 ' : ''}${propre(n.auteur)}, le ${new Date(n.cree).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</small>
     ${n.titre ? `<h2>${propre(n.titre)}</h2>` : ''}<p>${propre(n.texte)}</p>
     <button data-modifier="${n.id}">Modifier</button> <button data-supprimer="${n.id}">Supprimer</button></article>`).join('')
     || '<p class="discret">Aucun mot à afficher. Et si vous en écriviez un ?</p>';
+  // On ne redessine que si le contenu change, et seules les nouvelles notes s'animent
+  const liste = $('#liste');
+  if (html === htmlNotes && liste.firstChild) return;
+  htmlNotes = html; liste.innerHTML = html;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  liste.querySelectorAll('[data-modifier]').forEach(b => {
+    if (dejaVues.has(b.dataset.modifier)) return;
+    dejaVues.add(b.dataset.modifier);
+    b.closest('article').animate([{ opacity:0, transform:'translateY(18px) scale(.92) rotate(-2deg)' }, { opacity:1, transform:'none' }], { duration:450, easing:'cubic-bezier(.2,1.4,.4,1)' });
+  });
 }
 function editer(n) {
   const f = $('#note-form');

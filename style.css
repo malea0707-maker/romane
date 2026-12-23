@@ -104,3 +104,16 @@ dialog{border:0;border-radius:30px;box-shadow:0 20px 60px #0005}
 #roue{position:relative;width:min(230px,70vw);aspect-ratio:1;margin:auto;touch-action:none;cursor:crosshair}
 #disque{position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
 #repere{position:absolute;width:26px;height:26px;translate:-50% -50%;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #0006;pointer-events:none}
+
+/* Petites animations */
+@keyframes apparition{from{opacity:0}}
+@keyframes monte{from{opacity:0;transform:translateY(16px)}}
+@keyframes pop{50%{transform:scale(1.18)}}
+@keyframes battement{8%,24%{transform:scale(1.15)}16%,32%{transform:scale(1)}}
+main{animation:apparition .35s ease}
+main .carte,.duo-cartes{animation:monte .45s ease backwards}
+main .carte:nth-of-type(2){animation-delay:.08s}
+.duo{animation:battement 4s ease-in-out infinite}
+.emojis .actif,nav .actif svg,.pastilles .actif{animation:pop .35s ease}
+dialog[open]{animation:monte .3s ease}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
