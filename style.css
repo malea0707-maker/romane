@@ -98,3 +98,9 @@ dialog{border:0;border-radius:30px;box-shadow:0 20px 60px #0005}
 #toile{display:block;width:100%;max-width:56vh;margin:auto;aspect-ratio:4/5;background:#fff;border-radius:26px;touch-action:none;box-shadow:0 12px 35px #0002}
 .outils{display:flex;gap:.4rem;margin-top:.8rem}
 .outils button{flex:1;font-size:.8rem;padding:.5rem}
+
+/* Roue chromatique */
+.principal,.pastilles:not(.couleurs) .actif{color:var(--sur,#fff)}
+#roue{position:relative;width:min(230px,70vw);aspect-ratio:1;margin:auto;touch-action:none;cursor:crosshair}
+#disque{position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+#repere{position:absolute;width:26px;height:26px;translate:-50% -50%;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #0006;pointer-events:none}

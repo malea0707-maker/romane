@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script>
 // Applique le thème avant l'affichage (évite le flash)
 try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
@@ -113,6 +113,9 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
   <label>Mon prénom<select id="prenom"><option>Romane</option><option>Matys</option></select></label>
   <p>Thème de ce téléphone</p>
   <div class="pastilles" id="themes"><button data-theme-choix="romane">Romane</button><button data-theme-choix="matys">Matys</button></div>
+  <p>Ou ma propre couleur</p>
+  <div id="roue" aria-label="Palette de couleurs"><div id="disque"></div><span id="repere"></span></div>
+  <label>Luminosité<input type="range" id="lumiere" min="25" max="100" value="80"></label>
   <label class="coche"><input type="checkbox" id="sombre"> Mode sombre doux</label>
   <button id="export">Exporter nos données (JSON)</button>
   <button id="deconnexion">Se déconnecter</button>
@@ -120,6 +123,6 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

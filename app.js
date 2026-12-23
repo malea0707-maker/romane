@@ -211,7 +211,7 @@ document.addEventListener('click', e => {
   if (b.id === 'image') garderImage();
   if ('fermer' in d) b.closest('dialog').close();
   if (b.id === 'ouvrir-reglages') $('#reglages').showModal();
-  if (d.themeChoix) theme(d.themeChoix);
+  if (d.themeChoix) { memoire('couleur', ''); theme(d.themeChoix); }
   if (d.jour) { choisi = d.jour; brouillon = false; afficherCycle(); }
   if (b.closest('#symptomes')) { brouillon = true; b.setAttribute('aria-pressed', b.classList.toggle('actif')); }
   if (b.id === 'prec' || b.id === 'suiv') { mois = new Date(mois.getFullYear(), mois.getMonth() + (b.id === 'suiv' ? 1 : -1), 1); afficherCycle(); }
@@ -251,6 +251,42 @@ $('#durees').onsubmit = e => {
   document.activeElement.blur();
 };
 
+/* ---------- Couleur libre, propre à chaque appareil ---------- */
+let teinte = { h:210, s:.53, v:.64 };
+const enHex = ({ h, s, v }) => '#' + [5,3,1].map(n => { const k = (n + h/60) % 6; return Math.round(255 * (v - v*s*Math.max(0, Math.min(k, 4-k, 1)))).toString(16).padStart(2,'0'); }).join('');
+function appliquerCouleur() {
+  const r = document.documentElement, sombre = r.dataset.sombre === 'oui';
+  let libre = null;
+  try { libre = JSON.parse(memoire('couleur')); } catch {}
+  ['--c','--bouton','--sur'].forEach(p => r.style.removeProperty(p));
+  $('#repere').hidden = !libre;
+  if (!libre) return;
+  teinte = libre;
+  const hex = enHex(libre);
+  // Luminance : sert à garder un texte lisible sur les couleurs claires
+  const [R,G,B] = [1,3,5].map(i => (parseInt(hex.slice(i,i+2),16)/255) ** 2.2);
+  const clair = .2126*R + .7152*G + .0722*B > .3;
+  r.style.setProperty('--bouton', hex);
+  r.style.setProperty('--sur', clair ? '#111' : '#fff');
+  r.style.setProperty('--c', sombre ? `color-mix(in srgb, ${hex} 60%, white)` : clair ? `color-mix(in srgb, ${hex} 55%, black)` : hex);
+  $('meta[name=theme-color]').content = hex;
+  const a = libre.h * Math.PI / 180;
+  $('#repere').style.cssText = `left:${50 + Math.sin(a)*libre.s*50}%;top:${50 - Math.cos(a)*libre.s*50}%;background:${hex}`;
+  $('#lumiere').value = libre.v * 100;
+  $$('[data-theme-choix]').forEach(b => b.classList.remove('actif'));
+}
+function choisirCouleur(changement) {
+  teinte = { ...teinte, ...changement };
+  memoire('couleur', JSON.stringify(teinte)); appliquerCouleur();
+}
+function toucherRoue(e) {
+  const r = $('#roue').getBoundingClientRect(), x = e.clientX - r.left - r.width/2, y = e.clientY - r.top - r.height/2;
+  choisirCouleur({ h:(Math.atan2(x, -y) * 180/Math.PI + 360) % 360, s:Math.min(1, Math.hypot(x,y) / (r.width/2)) });
+}
+$('#roue').onpointerdown = e => { e.currentTarget.setPointerCapture(e.pointerId); toucherRoue(e); };
+$('#roue').onpointermove = e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) toucherRoue(e); };
+$('#lumiere').oninput = e => choisirCouleur({ v:e.target.value / 100 });
+
 /* ---------- Paramètres propres à chaque appareil ---------- */
 const memoire = (cle, val) => { try { if (val !== undefined) localStorage.setItem(cle, val); return localStorage.getItem(cle); } catch { return null; } };
 function theme(nom = document.documentElement.dataset.theme) {
@@ -258,6 +294,7 @@ function theme(nom = document.documentElement.dataset.theme) {
   r.dataset.theme = memoire('theme', nom) ?? nom;
   $('meta[name=theme-color]').content = r.dataset.sombre === 'oui' ? '#131a23' : nom === 'matys' ? '#0047ab' : '#587ea4';
   $$('[data-theme-choix]').forEach(b => b.classList.toggle('actif', b.dataset.themeChoix === nom));
+  appliquerCouleur();
 }
 $('#sombre').checked = memoire('sombre') === 'oui';
 $('#sombre').onchange = e => { const v = e.target.checked ? 'oui' : 'non'; memoire('sombre', v); document.documentElement.dataset.sombre = v; theme(); };
