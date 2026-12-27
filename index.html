@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 <script>
 // Applique le thème avant l'affichage (évite le flash)
 try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
@@ -36,7 +36,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
       <span class="duo" aria-hidden="true"></span><div class="titre"><h1>Romane & Matys</h1><span id="etat">Hors ligne</span></div>
       <button class="icone" id="ouvrir-reglages" aria-label="Paramètres"><i data-lucide="settings">⚙</i></button>
     </div>
-    <nav><button data-onglet="accueil" class="actif"><i data-lucide="home"></i>Accueil</button><button data-onglet="notes"><i data-lucide="sticky-note"></i>Notes</button><button data-onglet="humeur"><i data-lucide="smile"></i>Humeur</button><button data-onglet="dessin"><i data-lucide="brush"></i>Dessin</button><button data-onglet="agenda"><i data-lucide="calendar-heart"></i>Agenda</button><button data-onglet="cine"><i data-lucide="clapperboard"></i>Ciné</button><button data-onglet="cycle"><i data-lucide="moon"></i>Cycle</button></nav>
+    <nav><button data-onglet="accueil" class="actif"><i data-lucide="home"></i>Accueil</button><button data-onglet="notes"><i data-lucide="sticky-note"></i>Notes</button><button data-onglet="humeur"><i data-lucide="smile"></i>Humeur</button><button data-onglet="dessin"><i data-lucide="brush"></i>Dessin</button><button data-onglet="agenda"><i data-lucide="calendar-heart"></i>Agenda</button><button data-onglet="activites"><i data-lucide="sparkles"></i>Activités</button><button data-onglet="cycle"><i data-lucide="moon"></i>Cycle</button></nav>
   </header>
   <p id="alerte" class="erreur" role="alert"></p>
 
@@ -94,13 +94,17 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
     </form>
   </main>
 
-  <main id="cine" hidden>
+  <main id="activites" hidden>
+    <div id="rubriques" class="outils"><button data-rub="cine" class="actif">Cinéma</button><button data-rub="nouvelles">Nouvelles</button><button data-rub="normales">Questions</button><button data-rub="hot">Hot 🔥</button></div>
+    <div id="video-zone">
     <section class="carte">
       <h2>Regarder ensemble (YouTube)</h2>
       <form id="video-form"><label>Lien YouTube<input type="url" name="lien" required></label><button class="principal">Choisir cette vidéo</button></form>
       <div id="ecran"><div id="lecteur"></div></div>
       <div class="outils"><button data-cine="lecture" class="principal">Lecture à deux</button><button data-cine="pause">Pause à deux</button><button data-cine="recaler">Me recaler</button></div>
     </section>
+    </div>
+    <div id="contenu"></div>
   </main>
 
   <main id="cycle" hidden>
@@ -159,6 +163,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
+<script type="module" src="activites.js?v=1"></script>
 </body>
 </html>
