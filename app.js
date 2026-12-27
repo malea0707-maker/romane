@@ -46,7 +46,6 @@ function ecouter() {
   // Album : seuls les 50 derniers sont chargés, pour économiser les lectures
   suivre(fs.query(fs.collection(db,'galerie'), fs.orderBy('cree','desc'), fs.limit(50)), s => { galerie = docs(s); afficherGalerie(); });
   suivre(ref('reglages','cine'), s => { seance = s.data() ?? null; recaler(); });
-  suivre(ref('reglages','decompte'), s => { fin = s.data()?.fin ?? 0; });
   suivre(ref('reglages','cycle'), s => {
     durees = { cycle:28, regles:5, ...s.data() };
     const f = $('#durees');
@@ -235,7 +234,7 @@ function animer(page) {
 }
 
 /* ---------- Ciné : vidéo YouTube synchronisée et compte à rebours ---------- */
-let seance = null, lecteur = null, pret = false, fin = 0;
+let seance = null, lecteur = null, pret = false;
 // L'API YouTube n'est chargée que lorsqu'une vidéo est choisie
 function chargerYouTube() {
   if (window.YT?.Player) return creerLecteur();
@@ -263,10 +262,6 @@ $('#video-form').onsubmit = e => {
   ecrire(fs.setDoc(ref('reglages','cine'), { video, lecture:false, position:0, maj:Date.now() }));
   e.target.reset();
 };
-setInterval(() => {
-  const reste = fin - Date.now();
-  $('#decompte').textContent = reste > 0 ? Math.ceil(reste / 1000) : reste > -4000 ? 'Lecture !' : '';
-}, 100);
 
 /* ---------- Cycle ---------- */
 // Statut d'une date : règles saisies, prévisions, fenêtre fertile
@@ -341,7 +336,6 @@ document.addEventListener('click', e => {
   if (d.ev) { remplir(evenements.find(x => x.id === d.ev)); $('#ev-form').scrollIntoView({ behavior:'smooth' }); }
   if (d.evSuppr) demander('Supprimer cette date pour vous deux ?').then(ok => { if (ok) { ecrire(fs.deleteDoc(ref('evenements', d.evSuppr))); if (evModifie === d.evSuppr) remplir(); } });
   if (b.id === 'ev-annuler') remplir();
-  if (b.id === 'top') ecrire(fs.setDoc(ref('reglages','decompte'), { fin:Date.now() + 10000 }));
   if (d.cine === 'recaler') recaler();
   else if (d.cine && pret) ecrire(fs.setDoc(ref('reglages','cine'), { video:seance.video, lecture:d.cine === 'lecture', position:lecteur.getCurrentTime() || 0, maj:Date.now() }));
   if (d.couleur) { couleur = d.couleur; $$('#couleurs button').forEach(x => x.classList.toggle('actif', x === b)); }
