@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script>
 // Applique le thème avant l'affichage (évite le flash)
 try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
@@ -95,6 +95,14 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
   </main>
 
   <main id="activites" hidden>
+    <section class="carte" id="films">
+      <h2>Films à voir</h2>
+      <form id="film-form" class="ajout"><input name="titre" maxlength="200" placeholder="Titre du film" aria-label="Titre du film" required><button class="principal">Ajouter</button></form>
+      <p class="erreur" id="films-etat" role="alert"></p>
+      <button type="button" id="film-hasard" hidden>Choisir pour nous</button>
+      <p id="film-choisi" aria-live="polite"></p>
+      <div id="films-liste"><p class="discret">Chargement…</p></div>
+    </section>
     <div id="video-zone">
     <section class="carte">
       <h2>Regarder ensemble (YouTube)</h2>
@@ -103,7 +111,6 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
       <div class="outils"><button data-cine="lecture" class="principal">Lecture à deux</button><button data-cine="pause">Pause à deux</button><button data-cine="recaler">Me recaler</button></div>
     </section>
     </div>
-    <div id="contenu"></div>
   </main>
 
   <main id="cycle" hidden>
@@ -162,7 +169,6 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=10"></script>
-<script type="module" src="activites.js?v=2"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ const PHASES = {
   o: ['Phase ovulatoire','Certaines personnes se sentent plus dynamiques ces jours-ci.','Chaque personne est différente : demande-lui simplement comment elle se sent.'],
   l: ['Phase lutéale','Fatigue ou sensibilité peuvent apparaître. Allez-y en douceur.','Patience et écoute : évite d’attribuer ses émotions au cycle.']
 };
-let galerie = [], evenements = [], agJour = '', evModifie = null;
+let films = [], galerie = [], evenements = [], agJour = '', evModifie = null;
 let db, fs, auth, A, uid, arrets = [], enEdition = null, filtre = '', brouillon = false;
 let notes = [], periodes = [], jours = {}, durees = { cycle: 28, regles: 5 };
 let humeurs = [], traits = [], trait = null, couleur = '#1f2a37', emoji = '';
@@ -45,6 +45,13 @@ function ecouter() {
   suivre(fs.collection(db,'evenements'), s => { evenements = docs(s); afficherAgenda(); });
   // Album : seuls les 50 derniers sont chargés, pour économiser les lectures
   suivre(fs.query(fs.collection(db,'galerie'), fs.orderBy('cree','desc'), fs.limit(50)), s => { galerie = docs(s); afficherGalerie(); });
+  arrets.push(fs.onSnapshot(fs.collection(db,'activites'), s => {
+    films = docs(s).filter(d => d.type === 'film'); $('#films-etat').textContent = ''; afficherFilms();
+  }, e => {
+    console.error(e); $('#films-liste').innerHTML = '';
+    $('#films-etat').textContent = e.code === 'permission-denied'
+      ? 'Accès refusé : autorisez la collection « activites » dans les règles Firestore.' : 'Impossible de charger les films.';
+  }));
   suivre(ref('reglages','cine'), s => { seance = s.data() ?? null; recaler(); });
   suivre(ref('reglages','cycle'), s => {
     durees = { cycle:28, regles:5, ...s.data() };
@@ -263,6 +270,23 @@ $('#video-form').onsubmit = e => {
   e.target.reset();
 };
 
+/* ---------- Films à voir ---------- */
+function afficherFilms() {
+  const tri = films.slice().sort((x,y) => y.cree - x.cree);
+  const ligne = f => `<div class="ligne film"><button type="button" data-film-vu="${f.id}" aria-pressed="${!!f.vu}">${f.vu ? '✅' : '⬜'} ${propre(f.texte)}</button><button type="button" data-film-suppr="${f.id}" aria-label="Retirer">✕</button></div>`;
+  const aVoir = tri.filter(f => !f.vu), vus = tri.filter(f => f.vu);
+  const ouvert = $('#films-liste details')?.open;
+  $('#films-liste').innerHTML = (aVoir.map(ligne).join('') || '<p class="discret">Aucun film en attente. Ajoutez-en un !</p>')
+    + (vus.length ? `<details ${ouvert ? 'open' : ''}><summary>Déjà vus (${vus.length})</summary>${vus.map(ligne).join('')}</details>` : '');
+  $('#film-hasard').hidden = aVoir.length < 2;
+}
+$('#film-form').onsubmit = e => {
+  e.preventDefault();
+  const texte = e.target.titre.value.trim(); if (!texte) return;
+  ecrire(fs.addDoc(fs.collection(db,'activites'), { type:'film', texte, vu:false, cree:Date.now() }));
+  e.target.reset();
+};
+
 /* ---------- Cycle ---------- */
 // Statut d'une date : règles saisies, prévisions, fenêtre fertile
 function statut(date) {
@@ -346,6 +370,9 @@ document.addEventListener('click', e => {
     if (!traits.length) $('#alerte').textContent = 'La feuille est vide : dessinez d’abord quelque chose.';
     else demander('Ranger ce dessin dans l’album et ouvrir une feuille blanche ?').then(ok => ok && archiver());
   }
+  if (d.filmVu) { const f = films.find(x => x.id === d.filmVu); if (f) ecrire(fs.updateDoc(ref('activites', f.id), { vu:!f.vu })); }
+  if (d.filmSuppr) demander('Retirer ce film pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.filmSuppr))));
+  if (b.id === 'film-hasard') { const l = films.filter(f => !f.vu); if (l.length) $('#film-choisi').textContent = `🍿 Ce soir : ${l[Math.floor(Math.random()*l.length)].texte}`; }
   if (d.retirer) demander('Supprimer ce dessin de l’album pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('galerie', d.retirer))));
   if ('fermer' in d) b.closest('dialog').close();
   if (b.id === 'ouvrir-reglages') $('#reglages').showModal();
@@ -438,7 +465,7 @@ $('#sombre').checked = memoire('sombre') === 'oui';
 $('#sombre').onchange = e => { const v = e.target.checked ? 'oui' : 'non'; memoire('sombre', v); document.documentElement.dataset.sombre = v; theme(); };
 $('#prenom').onchange = e => memoire('prenom-' + uid, e.target.value);
 function exporter() {
-  const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees, humeurs, dessins:traits, evenements, galerie }, null, 2);
+  const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees, humeurs, dessins:traits, evenements, galerie, films }, null, 2);
   const lien = Object.assign(document.createElement('a'), { href:URL.createObjectURL(new Blob([contenu], { type:'application/json' })), download:`romane-matys-${iso(new Date())}.json` });
   lien.click(); setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
 }
@@ -466,7 +493,7 @@ async function demarrer() {
   A.onAuthStateChanged(auth, user => {
     arrets.forEach(stop => stop()); arrets = [];
     $('#chargement').hidden = true; $('#connexion').hidden = !!user; $('#app').hidden = !user;
-    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
+    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; films = []; afficherFilms(); $('#film-choisi').textContent = ''; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
     uid = user.uid;
     $('#prenom').value = memoire('prenom-' + uid) || (user.email.toLowerCase().includes('matys') ? 'Matys' : 'Romane');
     ecouter();

@@ -148,6 +148,10 @@ nav button{font-size:.58rem}
 #ecran iframe{width:100%;height:100%;border:0;display:block}
 
 /* Activités */
-#contenu h3{margin:0 0 .6rem}
-#contenu button{margin:.2rem}
-#contenu input,#contenu textarea{width:100%;box-sizing:border-box}
+
+.ajout{display:flex;gap:.5rem}
+.ajout input{flex:1;min-width:0}
+.ajout button{width:auto;margin:0}
+.film{margin:.4rem 0}
+.film button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
+#films details{margin-top:.8rem}
