@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script>
 // Applique le thème avant l'affichage (évite le flash)
 try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
@@ -95,7 +95,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
   </main>
 
   <main id="activites" hidden>
-    <div class="bascule" id="vues"><button type="button" data-vue="films" aria-pressed="true">🎬 Films</button><button type="button" data-vue="surnoms" aria-pressed="false">💕 Surnoms</button></div>
+    <div class="bascule" id="vues"><button type="button" data-vue="films" aria-pressed="true">🎬 Films</button><button type="button" data-vue="surnoms" aria-pressed="false">💕 Surnoms</button><button type="button" data-vue="envies" aria-pressed="false">✨ Bucket list</button></div>
     <section class="carte" id="films">
       <h2>Films à voir</h2>
       <form id="film-form" class="ajout"><input name="titre" maxlength="200" placeholder="Titre du film" aria-label="Titre du film" required><button class="principal">Ajouter</button></form>
@@ -114,6 +114,13 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
         <div class="ajout"><button class="principal" id="surnom-ok">Ajouter</button><button type="button" id="surnom-annuler" hidden>Annuler</button></div>
       </form>
       <div id="surnoms-liste"></div>
+    </section>
+    <section class="carte" id="envies" hidden>
+      <h2>Notre bucket list</h2>
+      <form id="envie-form" class="ajout"><input name="titre" maxlength="200" placeholder="À faire ensemble…" aria-label="À faire ensemble" required><button class="principal">Ajouter</button></form>
+      <p class="erreur" id="envies-etat" role="alert"></p>
+      <p class="discret" id="envies-bilan"></p>
+      <div id="envies-liste"></div>
     </section>
     <div id="video-zone">
     <section class="carte">
@@ -181,7 +188,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 <script type="module" src="fetes.js?v=1"></script>
 <script type="module" src="marguerite.js?v=2"></script>
 </body>

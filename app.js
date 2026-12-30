@@ -10,7 +10,7 @@ const PHASES = {
   o: ['Phase ovulatoire','Certaines personnes se sentent plus dynamiques ces jours-ci.','Chaque personne est différente : demande-lui simplement comment elle se sent.'],
   l: ['Phase lutéale','Fatigue ou sensibilité peuvent apparaître. Allez-y en douceur.','Patience et écoute : évite d’attribuer ses émotions au cycle.']
 };
-let surnoms = [], films = [], galerie = [], evenements = [], agJour = '', evModifie = null;
+let envies = [], surnoms = [], films = [], galerie = [], evenements = [], agJour = '', evModifie = null;
 let db, fs, auth, A, uid, arrets = [], enEdition = null, filtre = '', brouillon = false;
 let notes = [], periodes = [], jours = {}, durees = { cycle: 28, regles: 5 };
 let humeurs = [], traits = [], trait = null, couleur = '#1f2a37', emoji = '';
@@ -48,8 +48,10 @@ function ecouter() {
   arrets.push(fs.onSnapshot(fs.collection(db,'activites'), s => {
     films = docs(s).filter(d => d.type === 'film'); $('#films-etat').textContent = ''; afficherFilms();
     surnoms = docs(s).filter(d => d.type === 'surnom'); $('#surnoms-etat').textContent = ''; afficherSurnoms();
+    envies = docs(s).filter(d => d.type === 'envie'); $('#envies-etat').textContent = ''; afficherEnvies();
   }, e => {
     console.error(e); $('#films-liste').innerHTML = ''; $('#surnoms-etat').textContent = 'Impossible de charger les surnoms.';
+    $('#envies-etat').textContent = 'Impossible de charger la bucket list.';
     $('#films-etat').textContent = e.code === 'permission-denied'
       ? 'Accès refusé : autorisez la collection « activites » dans les règles Firestore.' : 'Impossible de charger les films.';
   }));
@@ -334,10 +336,26 @@ $$('#qui button').forEach(b => b.onclick = () => {
 });
 $$('#vues button').forEach(b => b.onclick = () => {
   $$('#vues button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  const films = b.dataset.vue === 'films';
-  $('#films').hidden = $('#video-zone').hidden = !films;
-  $('#surnoms').hidden = films;
+  const vue = b.dataset.vue;
+  $('#films').hidden = $('#video-zone').hidden = vue !== 'films';
+  $('#surnoms').hidden = vue !== 'surnoms';
+  $('#envies').hidden = vue !== 'envies';
 });
+
+/* ---------- Bucket list ---------- */
+function afficherEnvies() {
+  const tri = envies.slice().sort((x,y) => (!!x.fait - !!y.fait) || (y.fait || y.cree) - (x.fait || x.cree));
+  const faites = envies.filter(n => n.fait).length;
+  $('#envies-bilan').textContent = envies.length ? `${faites} sur ${envies.length} réalisée(s)` : '';
+  $('#envies-liste').innerHTML = tri.map(n => `<div class="ligne film"><button type="button" data-envie="${n.id}" aria-pressed="${!!n.fait}">${n.fait ? '✅' : '⬜'} ${propre(n.texte)}${n.fait ? `<small> · fait le ${new Date(n.fait).toLocaleDateString('fr-FR')}</small>` : ''}</button><button type="button" data-envie-suppr="${n.id}" aria-label="Retirer">✕</button></div>`).join('')
+    || '<p class="discret">Une envie à deux ? Ajoutez-la !</p>';
+}
+$('#envie-form').onsubmit = e => {
+  e.preventDefault();
+  const texte = e.target.titre.value.trim(); if (!texte) return;
+  ecrire(fs.addDoc(fs.collection(db,'activites'), { type:'envie', texte, fait:null, cree:Date.now() }));
+  e.target.reset();
+};
 
 /* ---------- Cycle ---------- */
 // Statut d'une date : règles saisies, prévisions, fenêtre fertile
@@ -435,6 +453,8 @@ document.addEventListener('click', e => {
     if (n) { surnomModifie = n.id; f.surnom.value = n.texte; f.description.value = n.description || ''; $('#surnom-ok').textContent = 'Enregistrer'; $('#surnom-annuler').hidden = false; f.surnom.focus(); }
   }
   if (d.surnomSuppr) demander('Retirer ce surnom ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.surnomSuppr))));
+  if (d.envie) { const n = envies.find(x => x.id === d.envie); if (n) ecrire(fs.updateDoc(ref('activites', n.id), { fait: n.fait ? null : Date.now() })); }
+  if (d.envieSuppr) demander('Retirer cette envie pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.envieSuppr))));
   if (d.filmSuppr) demander('Retirer ce film pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.filmSuppr))));
   if (b.id === 'film-hasard') { const l = films.filter(f => !f.vu); if (l.length) $('#film-choisi').textContent = `🍿 Ce soir : ${l[Math.floor(Math.random()*l.length)].texte}`; }
   if (d.retirer) demander('Supprimer ce dessin de l’album pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('galerie', d.retirer))));
@@ -529,7 +549,7 @@ $('#sombre').checked = memoire('sombre') === 'oui';
 $('#sombre').onchange = e => { const v = e.target.checked ? 'oui' : 'non'; memoire('sombre', v); document.documentElement.dataset.sombre = v; theme(); };
 $('#prenom').onchange = e => { memoire('prenom-' + uid, e.target.value); afficherNotes(); };
 function exporter() {
-  const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees, humeurs, dessins:traits, evenements, galerie, films, surnoms }, null, 2);
+  const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees, humeurs, dessins:traits, evenements, galerie, films, surnoms, envies }, null, 2);
   const lien = Object.assign(document.createElement('a'), { href:URL.createObjectURL(new Blob([contenu], { type:'application/json' })), download:`romane-matys-${iso(new Date())}.json` });
   lien.click(); setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
 }
@@ -557,7 +577,7 @@ async function demarrer() {
   A.onAuthStateChanged(auth, user => {
     arrets.forEach(stop => stop()); arrets = [];
     $('#chargement').hidden = true; $('#connexion').hidden = !!user; $('#app').hidden = !user;
-    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; films = []; afficherFilms(); surnoms = []; finirSurnom(); afficherSurnoms(); $('#film-choisi').textContent = ''; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
+    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; films = []; afficherFilms(); surnoms = []; finirSurnom(); afficherSurnoms(); envies = []; afficherEnvies(); $('#film-choisi').textContent = ''; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
     uid = user.uid;
     $('#prenom').value = memoire('prenom-' + uid) || (user.email.toLowerCase().includes('matys') ? 'Matys' : 'Romane');
     ecouter();

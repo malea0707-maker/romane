@@ -155,7 +155,7 @@ nav button{font-size:.58rem}
 .film{margin:.4rem 0}
 .film button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
 #films details{margin-top:.8rem}
-#films[hidden],#surnoms[hidden],#video-zone[hidden],#surnom-annuler[hidden]{display:none!important}
+#envies[hidden],#films[hidden],#surnoms[hidden],#video-zone[hidden],#surnom-annuler[hidden]{display:none!important}
 .bascule{display:flex;gap:.4rem;margin:.6rem 0}
 .bascule button{flex:1;margin:0}
 .bascule button[aria-pressed="true"]{background:var(--bouton);color:var(--sur)}
