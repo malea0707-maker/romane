@@ -167,3 +167,9 @@ nav button{font-size:.58rem}
 .surnom .actions{grid-column:2;display:flex;gap:.3rem;justify-content:flex-end}
 .surnom .actions button{width:auto;margin:0;padding:.35rem .7rem}
 .surnom .actions button:disabled{opacity:.3}
+nav{grid-template-columns:repeat(6,1fr)}
+.note .reac{display:flex;flex-wrap:wrap;gap:.2rem;margin:.6rem 0}
+.note .reac button{padding:.3rem .45rem;margin:0;font-size:1.1rem;background:transparent;width:auto}
+.note .reac button[aria-pressed="true"]{background:var(--carte);box-shadow:0 0 0 2px var(--c)}
+.reaction{display:inline-block;background:var(--carte);border-radius:99px;padding:.2rem .7rem;margin:0 .3rem .6rem 0;font-size:.85rem}
+.reaction + button{display:inline-block}

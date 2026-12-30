@@ -78,6 +78,8 @@ function afficherNotes() {
   const html = vues.map(n => `<article class="note ${n.auteur === 'Matys' ? 'Matys' : 'Romane'}">
     <small>${n.epingle ? '📌 ' : ''}${propre(n.auteur)}, le ${new Date(n.cree).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</small>
     ${n.titre ? `<h2>${propre(n.titre)}</h2>` : ''}<p>${propre(n.texte)}</p>
+    <div class="reac">${['❤️','😂','🥹','😍','😮','😢'].map(e => `<button type="button" data-reagir="${n.id}" data-emoji="${e}" aria-pressed="${n.reactions?.[$('#prenom').value] === e}">${e}</button>`).join('')}</div>
+    ${['Romane','Matys'].filter(qui => n.reactions?.[qui]).map(qui => `<span class="reaction">${propre(n.reactions[qui])} ${qui}</span>`).join('')}
     <button data-modifier="${n.id}">Modifier</button> <button data-supprimer="${n.id}">Supprimer</button></article>`).join('')
     || '<p class="discret">Aucun mot à afficher. Et si vous en écriviez un ?</p>';
   // On ne redessine que si le contenu change, et seules les nouvelles notes s'animent
@@ -399,6 +401,11 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (d.onglet) { $$('main').forEach(m => m.hidden = m.id !== d.onglet); $$('nav button').forEach(x => x.classList.toggle('actif', x === b)); }
   if ('filtre' in d) { filtre = d.filtre; $$('#filtres button').forEach(x => x.classList.toggle('actif', x === b)); afficherNotes(); }
+  if (d.reagir) {
+    const n = notes.find(x => x.id === d.reagir), moi = $('#prenom').value;
+    // Retoucher le même emoji retire la réaction
+    if (n) ecrire(fs.updateDoc(ref('notes', n.id), { [`reactions.${moi}`]: n.reactions?.[moi] === d.emoji ? fs.deleteField() : d.emoji }));
+  }
   if (b.id === 'nouvelle') editer();
   if (d.modifier) editer(notes.find(n => n.id === d.modifier));
   if (d.supprimer) demander('Supprimer ce mot pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('notes', d.supprimer))));
@@ -520,7 +527,7 @@ function theme(nom = document.documentElement.dataset.theme) {
 }
 $('#sombre').checked = memoire('sombre') === 'oui';
 $('#sombre').onchange = e => { const v = e.target.checked ? 'oui' : 'non'; memoire('sombre', v); document.documentElement.dataset.sombre = v; theme(); };
-$('#prenom').onchange = e => memoire('prenom-' + uid, e.target.value);
+$('#prenom').onchange = e => { memoire('prenom-' + uid, e.target.value); afficherNotes(); };
 function exporter() {
   const contenu = JSON.stringify({ exporteLe:new Date().toISOString(), notes, periodes, jours, durees, humeurs, dessins:traits, evenements, galerie, films, surnoms }, null, 2);
   const lien = Object.assign(document.createElement('a'), { href:URL.createObjectURL(new Blob([contenu], { type:'application/json' })), download:`romane-matys-${iso(new Date())}.json` });
