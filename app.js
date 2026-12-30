@@ -145,6 +145,7 @@ toile.onpointerup = toile.onpointercancel = e => {
   if (!trait || !e.isPrimary) return;
   const fini = { ...trait, cree:Date.now() }; trait = null;
   ecrire(fs.addDoc(fs.collection(db,'dessins'), fini));
+  window.signaler?.('dessin', 'dessine sur votre feuille 🎨');
 };
 $('#couleurs').innerHTML = COULEURS.map(c => `<button data-couleur="${c}" aria-label="${c === 'gomme' ? 'Gomme' : 'Couleur '+c}" style="--p:${c === 'gomme' ? '#fff' : c}" class="${c===couleur?'actif':''}">${c === 'gomme' ? '⌫' : ''}</button>`).join('');
 async function toutEffacer() {
@@ -169,6 +170,7 @@ function archiver() {
   const c = Object.assign(document.createElement('canvas'), { width:600, height:750 }), x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0,0,600,750); x.drawImage(toile,0,0,600,750);
   const image = c.toDataURL('image/jpeg', .75), aRetirer = [...traits];
+  window.signaler?.('galerie', 'a ajouté un dessin à l’album 🖼️');
   let lot = fs.writeBatch(db);
   lot.set(fs.doc(fs.collection(db,'galerie')), { image, auteur:$('#prenom').value, cree:Date.now() });
   aRetirer.forEach((t, i) => {
@@ -234,6 +236,7 @@ $('#ev-form').onsubmit = e => {
   const f = e.target, ev = { titre:f.titre.value.trim(), date:f.date.value, heure:f.heure.value, emoji:f.emoji.value, couleur:f.couleur.value, rappel:+f.rappel.value, annuel:f.annuel.checked };
   if (!ev.titre) return;
   agJour = ev.date; agMois = new Date(+ev.date.slice(0,4), +ev.date.slice(5,7)-1, 1);
+  window.signaler?.(`date-${evModifie ?? ev.titre}`, `${evModifie ? 'a modifié' : 'a ajouté'} une date : ${ev.titre}`);
   ecrire(evModifie ? fs.setDoc(ref('evenements', evModifie), ev) : fs.addDoc(fs.collection(db,'evenements'), ev));
   remplir(); afficherAgenda();
 };
@@ -272,6 +275,7 @@ $('#video-form').onsubmit = e => {
   const video = e.target.lien.value.match(/(?:youtu\.be\/|v=|shorts\/|live\/|embed\/)([\w-]{11})/)?.[1];
   if (!video) { $('#alerte').textContent = 'Ce lien YouTube n’est pas reconnu.'; return; }
   ecrire(fs.setDoc(ref('reglages','cine'), { video, lecture:false, position:0, maj:Date.now() }));
+  window.signaler?.('video', 'a choisi une vidéo à regarder ensemble ▶️');
   e.target.reset();
 };
 
@@ -288,6 +292,7 @@ function afficherFilms() {
 $('#film-form').onsubmit = e => {
   e.preventDefault();
   const texte = e.target.titre.value.trim(); if (!texte) return;
+  window.signaler?.(`film-${texte}`, `a ajouté un film : ${texte} 🎬`);
   ecrire(fs.addDoc(fs.collection(db,'activites'), { type:'film', texte, vu:false, cree:Date.now() }));
   e.target.reset();
 };
@@ -323,6 +328,7 @@ $('#surnom-form').onsubmit = e => {
   e.preventDefault();
   const f = e.target, texte = f.surnom.value.trim(), description = f.description.value.trim();
   if (!texte) return;
+  window.signaler?.(`surnom-${texte}`, surnomModifie ? `a modifié un surnom 💕` : `a ajouté un surnom 💕`);
   ecrire(surnomModifie
     ? fs.updateDoc(ref('activites', surnomModifie), { texte, description })
     : fs.addDoc(fs.collection(db,'activites'), { type:'surnom', pour:pourQui, texte, description, cree:Date.now(), rang:Date.now() }));
@@ -353,6 +359,7 @@ function afficherEnvies() {
 $('#envie-form').onsubmit = e => {
   e.preventDefault();
   const texte = e.target.titre.value.trim(); if (!texte) return;
+  window.signaler?.(`envie-${texte}`, `a ajouté à la bucket list : ${texte} ✨`);
   ecrire(fs.addDoc(fs.collection(db,'activites'), { type:'envie', texte, fait:null, cree:Date.now() }));
   e.target.reset();
 };
@@ -422,6 +429,7 @@ document.addEventListener('click', e => {
   if (d.reagir) {
     const n = notes.find(x => x.id === d.reagir), moi = $('#prenom').value;
     // Retoucher le même emoji retire la réaction
+    if (n && n.reactions?.[moi] !== d.emoji) window.signaler?.(`reaction-${n.id}`, `a réagi ${d.emoji} à un mot`);
     if (n) ecrire(fs.updateDoc(ref('notes', n.id), { [`reactions.${moi}`]: n.reactions?.[moi] === d.emoji ? fs.deleteField() : d.emoji }));
   }
   if (b.id === 'nouvelle') editer();
@@ -453,7 +461,7 @@ document.addEventListener('click', e => {
     if (n) { surnomModifie = n.id; f.surnom.value = n.texte; f.description.value = n.description || ''; $('#surnom-ok').textContent = 'Enregistrer'; $('#surnom-annuler').hidden = false; f.surnom.focus(); }
   }
   if (d.surnomSuppr) demander('Retirer ce surnom ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.surnomSuppr))));
-  if (d.envie) { const n = envies.find(x => x.id === d.envie); if (n) ecrire(fs.updateDoc(ref('activites', n.id), { fait: n.fait ? null : Date.now() })); }
+  if (d.envie) { const n = envies.find(x => x.id === d.envie); if (n && !n.fait) window.signaler?.(`fait-${n.id}`, `a coché « ${n.texte} » dans la bucket list ✅`); if (n) ecrire(fs.updateDoc(ref('activites', n.id), { fait: n.fait ? null : Date.now() })); }
   if (d.envieSuppr) demander('Retirer cette envie pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.envieSuppr))));
   if (d.filmSuppr) demander('Retirer ce film pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.filmSuppr))));
   if (b.id === 'film-hasard') { const l = films.filter(f => !f.vu); if (l.length) $('#film-choisi').textContent = `🍿 Ce soir : ${l[Math.floor(Math.random()*l.length)].texte}`; }
@@ -478,6 +486,7 @@ $('#note-form').onsubmit = e => {
   const n = { auteur:f.auteur.value, titre:f.titre.value.trim(), texte:f.texte.value.trim(), epingle:f.epingle.checked, modifie:Date.now() };
   if (!n.texte) return;
   ecrire(enEdition ? fs.updateDoc(ref('notes', enEdition), n) : fs.addDoc(fs.collection(db,'notes'), { ...n, cree:Date.now() }));
+  window.signaler?.(`note-${enEdition ?? n.modifie}`, enEdition ? 'a modifié un mot 📝' : 'a écrit un nouveau mot 💌');
   $('#editeur').close();
 };
 $('#suivi').onsubmit = e => {
@@ -492,6 +501,7 @@ $('#humeur-form').onsubmit = e => {
   if (!emoji) { $('#alerte').textContent = 'Choisissez d’abord une humeur.'; return; }
   const auteur = $('#prenom').value;
   ecrire(fs.setDoc(ref('humeurs', `${iso(new Date())}_${auteur}`), { auteur, emoji, mot:e.target.mot.value.trim(), maj:Date.now() }));
+  window.signaler?.('humeur', `a changé son humeur en « ${EMOJIS.find(x => x[0] === emoji)?.[1]} » ${emoji}`);
   e.target.reset(); emoji = ''; afficherHumeurs();
 };
 $('#durees').onsubmit = e => {

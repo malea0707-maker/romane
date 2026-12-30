@@ -183,13 +183,16 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
   <label>Luminosité<input type="range" id="lumiere" min="25" max="100" value="80"></label>
   <label class="coche"><input type="checkbox" id="sombre"> Mode sombre doux</label>
   <button id="export">Exporter nos données (JSON)</button>
+  <button type="button" id="activer-notifs">🔔 Activer les notifications</button>
+  <p id="etat-notifs" role="status"></p>
   <button id="deconnexion">Se déconnecter</button>
   <button data-fermer class="principal">Fermer</button>
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=15"></script>
+<script type="module" src="app.js?v=16"></script>
 <script type="module" src="fetes.js?v=1"></script>
 <script type="module" src="marguerite.js?v=2"></script>
+<script type="module" src="push.js?v=1"></script>
 </body>
 </html>
