@@ -155,3 +155,6 @@ nav button{font-size:.58rem}
 .film{margin:.4rem 0}
 .film button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
 #films details{margin-top:.8rem}
+.surnom{margin:.4rem 0}
+.surnom span{flex:1;min-width:0;overflow-wrap:anywhere}
+.surnom button{width:auto;margin:0}

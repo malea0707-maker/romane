@@ -103,6 +103,16 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
       <p id="film-choisi" aria-live="polite"></p>
       <div id="films-liste"><p class="discret">Chargement…</p></div>
     </section>
+    <section class="carte" id="surnoms">
+      <h2>Nos surnoms</h2>
+      <p class="erreur" id="surnoms-etat" role="alert"></p>
+      <h3>Pour Romane</h3>
+      <form class="ajout surnom-form" data-pour="romane"><input name="surnom" maxlength="80" placeholder="Nouveau surnom" aria-label="Surnom pour Romane" required><button class="principal">Ajouter</button></form>
+      <div id="surnoms-romane"></div>
+      <h3>Pour Matys</h3>
+      <form class="ajout surnom-form" data-pour="matys"><input name="surnom" maxlength="80" placeholder="Nouveau surnom" aria-label="Surnom pour Matys" required><button class="principal">Ajouter</button></form>
+      <div id="surnoms-matys"></div>
+    </section>
     <div id="video-zone">
     <section class="carte">
       <h2>Regarder ensemble (YouTube)</h2>
@@ -169,7 +179,8 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 <script type="module" src="fetes.js?v=1"></script>
+<script type="module" src="marguerite.js?v=1"></script>
 </body>
 </html>
