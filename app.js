@@ -289,18 +289,52 @@ $('#film-form').onsubmit = e => {
 };
 
 /* ---------- Surnoms ---------- */
+let pourQui = 'romane', surnomModifie = null;
+const classement = () => surnoms.filter(n => n.pour === pourQui).sort((x,y) => (x.rang ?? x.cree) - (y.rang ?? y.cree));
 function afficherSurnoms() {
-  for (const pour of ['romane','matys']) {
-    const liste = surnoms.filter(n => n.pour === pour).sort((x,y) => x.texte.localeCompare(y.texte, 'fr'));
-    $('#surnoms-' + pour).innerHTML = liste.map(n => `<div class="ligne surnom"><span>${propre(n.texte)}</span><button type="button" data-surnom-suppr="${n.id}" aria-label="Retirer">✕</button></div>`).join('')
-      || '<p class="discret">Aucun surnom pour l’instant.</p>';
-  }
+  const liste = classement();
+  $('#surnoms-liste').innerHTML = liste.map((n,i) => `<div class="surnom">
+    <span class="rang">${['🥇','🥈','🥉'][i] || i+1}</span>
+    <div class="texte"><strong>${propre(n.texte)}</strong>${n.description ? `<small>${propre(n.description)}</small>` : ''}</div>
+    <div class="actions">
+      <button type="button" data-monter="${n.id}" aria-label="Monter"${i ? '' : ' disabled'}>▲</button>
+      <button type="button" data-descendre="${n.id}" aria-label="Descendre"${i < liste.length-1 ? '' : ' disabled'}>▼</button>
+      <button type="button" data-surnom-edit="${n.id}" aria-label="Modifier">✏️</button>
+      <button type="button" data-surnom-suppr="${n.id}" aria-label="Retirer">✕</button>
+    </div></div>`).join('') || '<p class="discret">Aucun surnom pour l’instant.</p>';
 }
-$$('.surnom-form').forEach(f => f.onsubmit = e => {
+function finirSurnom() {
+  surnomModifie = null; $('#surnom-form').reset();
+  $('#surnom-ok').textContent = 'Ajouter'; $('#surnom-annuler').hidden = true;
+}
+function deplacerSurnom(id, sens) {
+  const liste = classement(), i = liste.findIndex(n => n.id === id), j = i + sens;
+  if (i < 0 || j < 0 || j >= liste.length) return;
+  [liste[i], liste[j]] = [liste[j], liste[i]];
+  const lot = fs.writeBatch(db);
+  liste.forEach((n, rang) => lot.update(ref('activites', n.id), { rang }));
+  ecrire(lot.commit());
+}
+$('#surnom-form').onsubmit = e => {
   e.preventDefault();
-  const texte = f.surnom.value.trim(); if (!texte) return;
-  ecrire(fs.addDoc(fs.collection(db,'activites'), { type:'surnom', pour:f.dataset.pour, texte, cree:Date.now() }));
-  f.reset();
+  const f = e.target, texte = f.surnom.value.trim(), description = f.description.value.trim();
+  if (!texte) return;
+  ecrire(surnomModifie
+    ? fs.updateDoc(ref('activites', surnomModifie), { texte, description })
+    : fs.addDoc(fs.collection(db,'activites'), { type:'surnom', pour:pourQui, texte, description, cree:Date.now(), rang:Date.now() }));
+  finirSurnom();
+};
+$('#surnom-annuler').onclick = finirSurnom;
+$$('#qui button').forEach(b => b.onclick = () => {
+  pourQui = b.dataset.pour; finirSurnom();
+  $$('#qui button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  afficherSurnoms();
+});
+$$('#vues button').forEach(b => b.onclick = () => {
+  $$('#vues button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const films = b.dataset.vue === 'films';
+  $('#films').hidden = $('#video-zone').hidden = !films;
+  $('#surnoms').hidden = films;
 });
 
 /* ---------- Cycle ---------- */
@@ -387,6 +421,12 @@ document.addEventListener('click', e => {
     else demander('Ranger ce dessin dans l’album et ouvrir une feuille blanche ?').then(ok => ok && archiver());
   }
   if (d.filmVu) { const f = films.find(x => x.id === d.filmVu); if (f) ecrire(fs.updateDoc(ref('activites', f.id), { vu:!f.vu })); }
+  if (d.monter) deplacerSurnom(d.monter, -1);
+  if (d.descendre) deplacerSurnom(d.descendre, 1);
+  if (d.surnomEdit) {
+    const n = surnoms.find(x => x.id === d.surnomEdit), f = $('#surnom-form');
+    if (n) { surnomModifie = n.id; f.surnom.value = n.texte; f.description.value = n.description || ''; $('#surnom-ok').textContent = 'Enregistrer'; $('#surnom-annuler').hidden = false; f.surnom.focus(); }
+  }
   if (d.surnomSuppr) demander('Retirer ce surnom ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.surnomSuppr))));
   if (d.filmSuppr) demander('Retirer ce film pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.filmSuppr))));
   if (b.id === 'film-hasard') { const l = films.filter(f => !f.vu); if (l.length) $('#film-choisi').textContent = `🍿 Ce soir : ${l[Math.floor(Math.random()*l.length)].texte}`; }
@@ -510,7 +550,7 @@ async function demarrer() {
   A.onAuthStateChanged(auth, user => {
     arrets.forEach(stop => stop()); arrets = [];
     $('#chargement').hidden = true; $('#connexion').hidden = !!user; $('#app').hidden = !user;
-    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; films = []; afficherFilms(); surnoms = []; afficherSurnoms(); $('#film-choisi').textContent = ''; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
+    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; films = []; afficherFilms(); surnoms = []; finirSurnom(); afficherSurnoms(); $('#film-choisi').textContent = ''; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
     uid = user.uid;
     $('#prenom').value = memoire('prenom-' + uid) || (user.email.toLowerCase().includes('matys') ? 'Matys' : 'Romane');
     ecouter();

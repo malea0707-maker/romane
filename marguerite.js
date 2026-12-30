@@ -1,48 +1,75 @@
-// La marguerite : toucher le logo l'affiche, toucher un pétale l'effeuille.
-const MOTS = ['un peu', 'beaucoup', 'passionnément', 'à la folie', 'à l’infini', 'pour toujours'];
+// La marguerite : toucher le logo l'affiche, chaque pétale cache un mot à découvrir.
+const MOTS = ['un peu', 'beaucoup', 'passionnément', 'à la folie', 'à l’infini', 'pour toujours',
+  'plus qu’hier', 'moins que demain', 'de tout mon cœur', 'jusqu’à la lune', 'même quand tu boudes', 'comme au premier jour'];
 
 const style = document.createElement('style');
 style.textContent = `
 .duo{cursor:pointer}
-#marguerite{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1rem;background:#101820ee;color:#fff;text-align:center}
+#marguerite{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1rem;background:radial-gradient(circle at 50% 45%,#5b2a4a,#140b17 75%);color:#fff;text-align:center}
 #marguerite[hidden]{display:none}
-#marguerite svg{width:min(94vw,70vh,460px);height:auto}
-#marguerite g{cursor:pointer;transition:transform .9s ease-in,opacity .9s}
-#marguerite g.tombe{transform:translateY(260px) rotate(50deg);opacity:0;pointer-events:none}
-#marguerite p{font:600 1.5rem 'Fraunces',serif;min-height:2.2rem;margin:0}
-#marguerite button{width:auto}`;
+#marguerite svg{width:min(94vw,62vh,430px);height:auto;overflow:visible}
+#marguerite .petale{cursor:pointer;transition:transform 1.1s cubic-bezier(.5,0,.9,.6),opacity 1.1s}
+#marguerite .petale.tombe{transform:translate(var(--x),330px) rotate(var(--r));opacity:0;pointer-events:none}
+#marguerite p{font:600 1.7rem 'Fraunces',serif;min-height:4.6rem;margin:0;display:flex;align-items:center}
+#marguerite p.pop{animation:mg-pop .5s ease-out}
+@keyframes mg-pop{from{transform:scale(.4);opacity:0}70%{transform:scale(1.1)}}
+#marguerite button{width:auto}
+#marguerite .coeur{position:absolute;bottom:-3rem;font-size:1.8rem;pointer-events:none;animation:mg-monte 3s ease-out forwards}
+@keyframes mg-monte{to{transform:translateY(-105vh);opacity:0}}`;
 document.head.append(style);
 
-const petales = Array.from({ length:12 }, (_, i) => {
-  const angle = i * 30, mot = MOTS[i % MOTS.length];
-  // Sur la moitié gauche, le texte est retourné pour rester lisible
-  const retourne = angle > 180 ? ' transform="rotate(180 128 0)"' : '';
-  return `<g role="button" tabindex="0" data-mot="${mot}"><g transform="rotate(${angle - 90})">
-    <ellipse cx="122" cy="0" rx="82" ry="27" fill="#fff" stroke="#d9d3c4"/>
-    <text x="128" y="0"${retourne} text-anchor="middle" dominant-baseline="middle" font-size="15" fill="#5a2a44">${mot}</text></g></g>`;
-}).join('');
+const FORME = 'M30,0 C55,-34 135,-38 172,-16 Q186,0 172,16 C135,38 55,34 30,0Z';
+const fleurs = Array.from({ length:12 }, (_, i) =>
+  `<path d="${FORME}" fill="#f3dbe6" transform="rotate(${i*30+15}) scale(.86)"/>`).join('');
+const petales = Array.from({ length:12 }, (_, i) =>
+  `<g class="petale" role="button" tabindex="0" aria-label="Pétale ${i+1}"><g transform="rotate(${i*30-90})">
+    <path d="${FORME}" fill="url(#mg-blanc)" stroke="#e7b9cd"/><path d="M58,0 H135" stroke="#ecc9d8" stroke-width="2" stroke-linecap="round"/></g></g>`).join('');
 
 const voile = document.createElement('div');
 voile.id = 'marguerite';
 voile.hidden = true;
 voile.innerHTML = `<p aria-live="polite"></p>
-  <svg viewBox="-210 -210 420 420">${petales}<circle r="48" fill="#f7c531"/><text text-anchor="middle" dominant-baseline="middle" font-size="17" font-weight="700" fill="#5a3b00">Je t’aime</text></svg>
+  <svg viewBox="-190 -190 380 380"><defs><radialGradient id="mg-blanc" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="180">
+    <stop offset=".2" stop-color="#ffd3e4"/><stop offset=".65" stop-color="#fff"/></radialGradient></defs>
+    ${fleurs}${petales}<circle r="46" fill="#f7b92b"/><circle r="36" fill="#ffd34d" stroke="#e29a12" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round"/></svg>
   <button type="button">Fermer</button>`;
 document.body.append(voile);
 
-const phrase = voile.querySelector('p'), tous = [...voile.querySelectorAll('g[data-mot]')];
+const phrase = voile.querySelector('p'), tous = [...voile.querySelectorAll('.petale')];
+let mots = [];
+function dire(texte) {
+  phrase.textContent = texte;
+  phrase.classList.remove('pop'); void phrase.offsetWidth; phrase.classList.add('pop');
+}
 function effeuiller(p) {
   if (!p || p.classList.contains('tombe')) return;
+  p.style.setProperty('--x', `${Math.random()*160-80}px`);
+  p.style.setProperty('--r', `${Math.random()*120-60}deg`);
   p.classList.add('tombe');
-  phrase.textContent = `Je t’aime ${p.dataset.mot}`;
+  navigator.vibrate?.(20);
+  if (mots.length) return dire(`Je t’aime ${mots.pop()}`);
+  dire('Pas de « pas du tout » ici 💖');
+  for (let i = 0; i < 24; i++) {
+    const c = Object.assign(document.createElement('span'), { className:'coeur', textContent:['💖','💕','🌸'][i%3] });
+    c.style.cssText = `left:${Math.random()*92}%;animation-delay:${Math.random()}s`;
+    c.onanimationend = () => c.remove();
+    voile.append(c);
+  }
+}
+function ouvrir() {
+  tous.forEach(p => p.classList.remove('tombe'));
+  // 11 mots tirés au hasard ; le dernier pétale garde la surprise
+  mots = [...MOTS].sort(() => Math.random() - .5).slice(0, tous.length - 1);
+  dire('Touche un pétale…');
+  voile.hidden = false;
 }
 voile.onclick = e => {
   if (e.target.closest('button')) voile.hidden = true;
-  effeuiller(e.target.closest('g[data-mot]'));
+  effeuiller(e.target.closest('.petale'));
 };
 voile.onkeydown = e => {
   if (e.key === 'Escape') voile.hidden = true;
-  if (e.key === 'Enter') effeuiller(e.target.closest('g[data-mot]'));
+  if (e.key === 'Enter') effeuiller(e.target.closest('.petale'));
 };
 
 const logo = document.querySelector('.duo');
@@ -50,10 +77,5 @@ logo.removeAttribute('aria-hidden');
 logo.setAttribute('role', 'button');
 logo.setAttribute('aria-label', 'Afficher la marguerite');
 logo.tabIndex = 0;
-function ouvrir() {
-  tous.forEach(p => p.classList.remove('tombe'));
-  phrase.textContent = 'Effeuille-moi';
-  voile.hidden = false;
-}
 logo.onclick = ouvrir;
 logo.onkeydown = e => { if (e.key === 'Enter') ouvrir(); };

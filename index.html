@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=13">
 <script>
 // Applique le thème avant l'affichage (évite le flash)
 try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
@@ -95,6 +95,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
   </main>
 
   <main id="activites" hidden>
+    <div class="bascule" id="vues"><button type="button" data-vue="films" aria-pressed="true">🎬 Films</button><button type="button" data-vue="surnoms" aria-pressed="false">💕 Surnoms</button></div>
     <section class="carte" id="films">
       <h2>Films à voir</h2>
       <form id="film-form" class="ajout"><input name="titre" maxlength="200" placeholder="Titre du film" aria-label="Titre du film" required><button class="principal">Ajouter</button></form>
@@ -103,15 +104,16 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
       <p id="film-choisi" aria-live="polite"></p>
       <div id="films-liste"><p class="discret">Chargement…</p></div>
     </section>
-    <section class="carte" id="surnoms">
+        <section class="carte" id="surnoms" hidden>
       <h2>Nos surnoms</h2>
+      <div class="bascule" id="qui"><button type="button" data-pour="romane" aria-pressed="true">Pour Romane</button><button type="button" data-pour="matys" aria-pressed="false">Pour Matys</button></div>
       <p class="erreur" id="surnoms-etat" role="alert"></p>
-      <h3>Pour Romane</h3>
-      <form class="ajout surnom-form" data-pour="romane"><input name="surnom" maxlength="80" placeholder="Nouveau surnom" aria-label="Surnom pour Romane" required><button class="principal">Ajouter</button></form>
-      <div id="surnoms-romane"></div>
-      <h3>Pour Matys</h3>
-      <form class="ajout surnom-form" data-pour="matys"><input name="surnom" maxlength="80" placeholder="Nouveau surnom" aria-label="Surnom pour Matys" required><button class="principal">Ajouter</button></form>
-      <div id="surnoms-matys"></div>
+      <form id="surnom-form">
+        <input name="surnom" maxlength="80" placeholder="Surnom" aria-label="Surnom" required>
+        <input name="description" maxlength="200" placeholder="Description (facultatif)" aria-label="Description">
+        <div class="ajout"><button class="principal" id="surnom-ok">Ajouter</button><button type="button" id="surnom-annuler" hidden>Annuler</button></div>
+      </form>
+      <div id="surnoms-liste"></div>
     </section>
     <div id="video-zone">
     <section class="carte">
@@ -179,8 +181,8 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 <script type="module" src="fetes.js?v=1"></script>
-<script type="module" src="marguerite.js?v=1"></script>
+<script type="module" src="marguerite.js?v=2"></script>
 </body>
 </html>

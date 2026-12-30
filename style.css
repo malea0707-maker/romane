@@ -155,6 +155,15 @@ nav button{font-size:.58rem}
 .film{margin:.4rem 0}
 .film button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
 #films details{margin-top:.8rem}
-.surnom{margin:.4rem 0}
-.surnom span{flex:1;min-width:0;overflow-wrap:anywhere}
-.surnom button{width:auto;margin:0}
+#films[hidden],#surnoms[hidden],#video-zone[hidden],#surnom-annuler[hidden]{display:none!important}
+.bascule{display:flex;gap:.4rem;margin:.6rem 0}
+.bascule button{flex:1;margin:0}
+.bascule button[aria-pressed="true"]{background:var(--bouton);color:var(--sur)}
+#surnom-form{display:grid;gap:.5rem;margin-bottom:.8rem}
+.surnom{display:grid;grid-template-columns:2.2rem 1fr;gap:.3rem .5rem;align-items:center;padding:.7rem 0;border-top:1px solid var(--bord)}
+.surnom .rang{font-size:1.3rem;text-align:center}
+.surnom .texte{min-width:0;overflow-wrap:anywhere}
+.surnom small{display:block;color:var(--doux)}
+.surnom .actions{grid-column:2;display:flex;gap:.3rem;justify-content:flex-end}
+.surnom .actions button{width:auto;margin:0;padding:.35rem .7rem}
+.surnom .actions button:disabled{opacity:.3}
