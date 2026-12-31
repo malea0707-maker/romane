@@ -16,6 +16,7 @@ async function appeler(chemin, corps) {
   const r = await fetch(WORKER + chemin, { method:'POST', keepalive:true,
     headers:{ Authorization:'Bearer ' + await u.getIdToken(), 'Content-Type':'application/json' }, body:JSON.stringify(corps) });
   if (!r.ok) throw new Error('Le serveur de notifications a répondu ' + r.status);
+  return r.json();
 }
 
 window.signaler = (cle, texte) => {
@@ -43,3 +44,34 @@ bouton.onclick = async () => {
     etat.textContent = 'Notifications activées sur ce téléphone ✅';
   } catch (e) { etat.textContent = e.message; }
 };
+
+/* Historique, visible uniquement avec le compte de Matys (le Worker le vérifie aussi, par l’e-mail exact) */
+const voir = Object.assign(document.createElement('button'), { type:'button', id:'voir-histo', textContent:'🔔', hidden:true });
+voir.setAttribute('aria-label', 'Historique des notifications');
+const fenetre = document.createElement('dialog');
+fenetre.innerHTML = '<h2>Historique</h2><div id="histo-liste"></div><button type="button">Fermer</button>';
+document.querySelector('#app header').append(voir);
+document.body.append(fenetre);
+fenetre.querySelector('button').onclick = () => fenetre.close();
+const zone = fenetre.querySelector('#histo-liste');
+voir.onclick = async () => {
+  zone.textContent = 'Chargement…';
+  fenetre.showModal();
+  try {
+    const { liste } = await appeler('/historique', {});
+    zone.replaceChildren(...liste.map(h => {
+      const ligne = document.createElement('p');
+      const quand = Object.assign(document.createElement('small'), { textContent:new Date(h.date).toLocaleString('fr-FR', { dateStyle:'short', timeStyle:'short' }) });
+      ligne.append(quand, document.createElement('br'), `${h.prenom} ${h.texte}`);
+      return ligne;
+    }));
+    if (!liste.length) zone.textContent = 'Rien pour l’instant.';
+  } catch (e) { zone.textContent = e.message; }
+};
+(function suivreCompte() {
+  if (!P.getApps().length) return setTimeout(suivreCompte, 100);
+  A.onAuthStateChanged(A.getAuth(P.getApps()[0]), u => {
+    voir.hidden = !WORKER || u?.email?.toLowerCase() !== 'matys.romane@gmail.com';
+    if (!u) { fenetre.close(); zone.textContent = ''; }
+  });
+})();

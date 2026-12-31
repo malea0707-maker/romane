@@ -177,3 +177,7 @@ nav{grid-template-columns:repeat(6,1fr)}
 #envie-annuler[hidden]{display:none!important}
 #envie-form{flex-wrap:wrap}
 #envies .film button:not(:first-child){width:auto}
+#voir-histo{width:auto;margin:0 0 0 auto;background:none;border:0;font-size:1.3rem}
+#voir-histo[hidden]{display:none}
+#histo-liste{max-height:60vh;overflow-y:auto}
+#histo-liste small{color:var(--doux)}

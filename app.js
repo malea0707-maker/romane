@@ -601,7 +601,7 @@ async function demarrer() {
     $('#chargement').hidden = true; $('#connexion').hidden = !!user; $('#app').hidden = !user;
     if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; films = []; afficherFilms(); surnoms = []; finirSurnom(); afficherSurnoms(); envies = []; finirEnvie(); afficherEnvies(); $('#film-choisi').textContent = ''; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
     uid = user.uid;
-    $('#prenom').value = memoire('prenom-' + uid) || (user.email.toLowerCase().includes('matys') ? 'Matys' : 'Romane');
+    $('#prenom').value = memoire('prenom-' + uid) || (user.email.toLowerCase() === 'matys.romane@gmail.com' ? 'Matys' : 'Romane');
     ecouter();
   });
 }
