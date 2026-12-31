@@ -5,15 +5,19 @@ const DEBUT = new Date('2026-11-29T19:38:00+01:00');
 const h = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const jourDe = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const top = l => { const c = {}; l.forEach(x => x && (c[x] = (c[x] || 0) + 1)); return Object.entries(c).sort((a,b) => b[1]-a[1]); };
-const barres = l => { const n = l.reduce((s,x) => s+x[1], 0); return l.map(([k,v]) => `<div>${h(k)} ${Math.round(v*100/n)} %<div style="height:8px;border-radius:9px;background:var(--c);width:${v*100/n}%"></div></div>`).join('') || '<p class="discret">Pas de données.</p>'; };
+const barres = l => { const n = l.reduce((s,x) => s+x[1], 0); return l.map(([k,v]) => `<div class="b-ligne"><span>${h(k)}</span><div class="b-piste"><i style="width:${v*100/n}%"></i></div><small>${Math.round(v*100/n)}%</small></div>`).join('') || '<p class="discret">Rien pour cette période.</p>'; };
+const tuile = (icone, chiffre, texte) => `<div class="b-tuile"><span>${icone}</span><strong>${chiffre}</strong><small>${texte}</small></div>`;
+const carte = (titre, contenu, classe = '') => `<section class="b-carte ${classe}"><h3>${titre}</h3>${contenu}</section>`;
+const s_ = (n, mot) => mot + (n > 1 ? 's' : '');
 
 const bouton = Object.assign(document.createElement('button'), { type:'button', id:'voir-bilan', textContent:'📊' });
 bouton.setAttribute('aria-label', 'Bilan');
 const fenetre = document.createElement('dialog');
-fenetre.innerHTML = `<h2>Notre bilan</h2><select aria-label="Période"><option value="mois">Ce mois-ci</option><option value="dernier">Le mois dernier</option><option value="annee">Cette année</option><option value="tout">Depuis le début</option></select><div style="max-height:60vh;overflow-y:auto"></div><button type="button">Fermer</button>`;
+fenetre.id = 'bilan';
+fenetre.innerHTML = `<h2>Notre bilan</h2><select aria-label="Période"><option value="mois">Ce mois-ci</option><option value="dernier">Le mois dernier</option><option value="annee">Cette année</option><option value="tout">Depuis le début</option></select><div class="b-corps"></div><button type="button">Fermer</button>`;
 document.querySelector('#app header').append(bouton);
 document.body.append(fenetre);
-const choix = fenetre.querySelector('select'), zone = fenetre.querySelector('div');
+const choix = fenetre.querySelector('select'), zone = fenetre.querySelector('.b-corps');
 fenetre.querySelector('button').onclick = () => fenetre.close();
 
 function ensemble(maintenant) {
@@ -27,7 +31,8 @@ function ensemble(maintenant) {
   if (m29 < auj) m29 = new Date(auj.getFullYear(), auj.getMonth()+1, Math.min(29, new Date(auj.getFullYear(), auj.getMonth()+2, 0).getDate()));
   let an = new Date(auj.getFullYear(), 10, 29);
   if (an < auj || an.getFullYear() === 2026) an = new Date(Math.max(auj.getFullYear()+1, 2027), 10, 29);
-  return `<p><strong>${Math.max(mois,0)} mois · ${Math.floor(jours/7)} semaines · ${jours} jours</strong> ensemble</p><p>Prochain 29 : J-${dans(m29)} · Prochain anniversaire : J-${dans(an)}</p>`;
+  return `<section class="b-hero"><strong>${jours}</strong><span>${s_(jours,'jour')} ensemble</span><small>${Math.max(mois,0)} mois · ${Math.floor(jours/7)} ${s_(Math.floor(jours/7),'semaine')}</small></section>
+    <div class="b-grille">${tuile('💗', 'J-' + dans(m29), 'prochain 29')}${tuile('💞', 'J-' + dans(an), 'notre anniversaire')}</div>`;
 }
 
 // Prochaines dates : agenda (annuel compris) et fêtes fixes
@@ -37,7 +42,7 @@ function prochains(evenements, auj) {
   const fixes = [['01-01','Nouvel An 🥳'],['01-14','Anniversaire de Matys 🎂'],['02-14','Saint-Valentin 💘'],['10-13','Anniversaire de Romane 🎂'],['12-25','Noël 🎄']]
     .map(([mj,titre]) => ({ date:suite(mj), titre }));
   const agenda = evenements.map(e => ({ titre:`${e.emoji || '📅'} ${e.titre}`, date:e.annuel && e.date < auj ? suite(e.date.slice(5)) : e.date }));
-  return [...agenda, ...fixes].filter(e => e.date >= auj).sort((a,b) => a.date.localeCompare(b.date)).slice(0,3);
+  return [...agenda, ...fixes.filter(f => !agenda.some(e => e.date === f.date && /anniv|no[eë]l|valentin|nouvel/i.test(e.titre)))].filter(e => e.date >= auj).sort((a,b) => a.date.localeCompare(b.date)).slice(0,3);
 }
 
 async function calculer() {
@@ -56,7 +61,7 @@ async function calculer() {
     const parQui = qui => {
       const l = hum.filter(x => x.auteur === qui).sort((x,y) => x.id.localeCompare(y.id));
       const e = top(l.map(x => x.emoji));
-      return `<h3>Humeurs de ${qui}</h3>${barres(e)}${e.length ? `<p>La plus fréquente : ${e[0][0]} · Évolution : ${l.slice(-10).map(x => h(x.emoji)).join(' → ')}</p>` : ''}`;
+      return carte(qui, `${e.length ? `<div class="b-gros">${h(e[0][0])}</div><p class="b-suite">${l.slice(-7).map(x => h(x.emoji)).join(' ')}</p>` : ''}${barres(e.slice(0,4))}`, qui);
     };
     const type = t => activites.filter(x => x.type === t);
     const films = type('film'), envies = type('envie'), surnoms = type('surnom');
@@ -71,17 +76,19 @@ async function calculer() {
     const reaction = top(mots.flatMap(n => Object.values(n.reactions ?? {})))[0]?.[0] ?? '—';
     const total = mots.length + dessins + hum.length;
 
-    zone.innerHTML = `<p><em>${total > 30 ? 'Quelle période remplie, vous êtes inséparables 💞' : total ? 'De jolis moments partagés, continuez 🌷' : 'Une page blanche à remplir à deux ✨'}</em></p>
-      ${ensemble(now)}${parQui('Romane')}${parQui('Matys')}
-      <h3>Mots : ${mots.length}</h3>${barres(top(mots.map(n => n.auteur)))}<p>Réaction favorite : ${h(reaction)}</p>
-      <h3>Activités</h3>
-      <p>🎬 ${films.filter(x => dans(x.cree)).length} ajoutés · ${films.filter(x => x.vu).length} vus au total</p>
-      <p>✨ ${envies.filter(x => dans(x.cree)).length} envies ajoutées · ${envies.filter(x => dans(x.fait)).length} réalisées · avancement ${envies.length ? Math.round(envies.filter(x => x.fait).length*100/envies.length) : 0} %</p>
-      <p>💕 ${surnoms.length} surnoms · n°1 pour Romane : ${h(n1('romane'))} · pour Matys : ${h(n1('matys'))}</p>
-      <p>🖼️ ${dessins} dessins à l’album</p>
-      <p>⏰ ${jour ? `Surtout le ${jour}, ${heure}` : 'Pas encore assez d’activité'}</p>
-      <h3>Agenda</h3><p>${evs.filter(e => e.date < auj).length} passés · ${evs.filter(e => e.date >= auj).length} à venir · emoji favori ${h(emoji)}</p>
-      ${prochains(evenements, auj).map(e => `<p>${h(e.titre)} : ${new Date(e.date + 'T12:00').toLocaleDateString('fr-FR')}</p>`).join('')}`;
+    const nf = films.filter(x => dans(x.cree)).length, ne = envies.filter(x => dans(x.fait)).length;
+    const pct = envies.length ? Math.round(envies.filter(x => x.fait).length*100/envies.length) : 0;
+    zone.innerHTML = `${ensemble(now)}
+      <p class="b-phrase">${total > 30 ? 'Quelle période remplie, vous êtes inséparables 💞' : total ? 'De jolis moments partagés, continuez 🌷' : 'Une page blanche à remplir à deux ✨'}</p>
+      <h3 class="b-titre">Vos humeurs</h3><div class="b-grille">${parQui('Romane')}${parQui('Matys')}</div>
+      <h3 class="b-titre">En chiffres</h3><div class="b-grille">
+        ${tuile('💌', mots.length, s_(mots.length,'mot'))}${tuile('🖼️', dessins, s_(dessins,'dessin'))}
+        ${tuile('🎬', nf, s_(nf,'film') + ' ' + s_(nf,'ajouté'))}${tuile('✨', ne, s_(ne,'envie') + ' ' + s_(ne,'réalisée'))}</div>
+      ${carte('Qui écrit le plus ?', barres(top(mots.map(n => n.auteur))) + `<p>Réaction favorite : ${h(reaction)}</p>`)}
+      ${carte('Bucket list', `<div class="b-piste b-large"><i style="width:${pct}%"></i></div><p>${pct}% réalisée · ${envies.length} ${s_(envies.length,'envie')}</p>`)}
+      ${carte('Vos surnoms préférés', `<p>Romane : <strong>${h(n1('romane'))}</strong></p><p>Matys : <strong>${h(n1('matys'))}</strong></p>`)}
+      ${carte('À venir', prochains(evenements, auj).map(e => `<div class="b-date"><span>${h(e.titre)}</span><small>${new Date(e.date + 'T12:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short' })}</small></div>`).join(''))}
+      ${jour ? `<p class="b-phrase">⏰ Vous êtes surtout actifs le ${jour}, ${heure}.</p>` : ''}`;
   } catch (e) { console.error(e); zone.textContent = 'Impossible de charger le bilan.'; }
 }
 choix.onchange = calculer;
