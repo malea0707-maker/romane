@@ -42,7 +42,7 @@ function ecouter() {
   suivre(fs.collection(db,'jours'), s => { jours = Object.fromEntries(docs(s).map(d => [d.id,d])); afficherCycle(); });
   suivre(fs.collection(db,'humeurs'), s => { humeurs = docs(s); afficherHumeurs(); });
   suivre(fs.collection(db,'dessins'), s => { traits = docs(s).sort((a,b) => a.cree - b.cree); redessiner(); });
-  suivre(fs.collection(db,'evenements'), s => { evenements = docs(s); afficherAgenda(); });
+  suivre(fs.collection(db,'evenements'), s => { evenements = docs(s); afficherAgenda(); if (!s.metadata.fromCache) window.synchroAgenda?.(evenements); });
   // Album : seuls les 50 derniers sont chargés, pour économiser les lectures
   suivre(fs.query(fs.collection(db,'galerie'), fs.orderBy('cree','desc'), fs.limit(50)), s => { galerie = docs(s); afficherGalerie(); });
   arrets.push(fs.onSnapshot(fs.collection(db,'activites'), s => {

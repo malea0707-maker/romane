@@ -87,7 +87,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
       <label>Heure (facultatif)<input type="time" name="heure"></label>
       <label>Icône<select name="emoji"><option>❤️</option><option>✈️</option><option>🎂</option><option>🎉</option><option>🍿</option><option>🍽️</option><option>📞</option><option>📚</option><option>🏥</option><option>⭐</option></select></label>
       <label>Couleur<input type="color" name="couleur" value="#e0607e"></label>
-      <label>Rappel sur l’accueil<select name="rappel"><option value="-1">Aucun</option><option value="0">Le jour même</option><option value="1">1 jour avant</option><option value="7" selected>1 semaine avant</option><option value="30">1 mois avant</option><option value="365">Dès maintenant</option></select></label>
+      <label>Rappel (accueil et notification)<select name="rappel"><option value="-1">Aucun</option><option value="0">Le jour même</option><option value="1">1 jour avant</option><option value="7" selected>1 semaine avant</option><option value="30">1 mois avant</option><option value="365">Dès maintenant</option></select></label>
       <label class="coche"><input type="checkbox" name="annuel"> Chaque année</label>
       <button class="principal">Enregistrer la date</button>
       <button type="button" id="ev-annuler">Vider le formulaire</button>
@@ -190,9 +190,9 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=18"></script>
+<script type="module" src="app.js?v=19"></script>
 <script type="module" src="fetes.js?v=1"></script>
 <script type="module" src="marguerite.js?v=2"></script>
-<script type="module" src="push.js?v=4"></script>
+<script type="module" src="push.js?v=5"></script>
 </body>
 </html>

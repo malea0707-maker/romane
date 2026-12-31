@@ -75,3 +75,13 @@ voir.onclick = async () => {
     if (!u) { fenetre.close(); zone.textContent = ''; }
   });
 })();
+
+// Copie l'agenda sur le Worker pour les rappels de 9 h
+let agendaEnvoye = '';
+window.synchroAgenda = evenements => {
+  const liste = evenements.map(({ titre, date, heure, emoji, rappel, annuel }) => ({ titre, date, heure, emoji, rappel, annuel }));
+  const texte = JSON.stringify(liste);
+  if (!WORKER || texte === agendaEnvoye) return;
+  agendaEnvoye = texte;
+  appeler('/agenda', { liste }).catch(e => { agendaEnvoye = ''; console.error(e); });
+};
