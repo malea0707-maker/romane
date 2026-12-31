@@ -78,3 +78,27 @@ appliquer();
 // Passage à minuit et retour sur l'application
 setInterval(appliquer, 60000);
 document.addEventListener('visibilitychange', appliquer);
+
+/* ---------- Icône du jour (modifiable ici) ---------- */
+const ICONES = { amour:'amour', matys:'anniversaire', romane:'anniversaire', nous:'nous', noel:'noel', an:'an', mois:'mois', anniversaire:'anniversaire', evenement:'evenement' };
+const liens = [...document.querySelectorAll('link[rel="apple-touch-icon"], link[rel="icon"]')];
+if (!liens.some(l => l.rel === 'icon')) liens.push(document.head.appendChild(Object.assign(document.createElement('link'), { rel:'icon' })));
+const logoJour = document.createElement('img');
+logoJour.id = 'icone-jour'; logoJour.alt = 'Événement du jour'; logoJour.width = logoJour.height = 36; logoJour.style.borderRadius = '9px';
+document.querySelector('.duo').after(logoJour);
+
+window.majIcone = () => {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const jour = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+  const essai = new URLSearchParams(location.search).get('fete');
+  const ev = (window.agenda ?? []).find(e => e.annuel ? e.date <= jour && e.date.slice(5) === jour.slice(5) : e.date === jour);
+  const type = Object.hasOwn(ICONES, essai ?? '') ? essai : feteDuJour(d) ?? (ev ? (ev.emoji === '🎂' || /anniv/i.test(ev.titre) ? 'anniversaire' : 'evenement') : null);
+  const nom = type && ICONES[type];
+  for (const l of liens) l.href = nom ? `icones/${nom}-180.png` : 'icone-180.png';
+  logoJour.hidden = !nom;
+  if (nom) logoJour.src = `icones/${nom}-180.png`;
+  (nom ? navigator.setAppBadge?.(1) : navigator.clearAppBadge?.())?.catch(() => {});
+};
+window.majIcone();
+setInterval(window.majIcone, 60000);
+document.addEventListener('visibilitychange', window.majIcone);

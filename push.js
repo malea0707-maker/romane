@@ -40,7 +40,7 @@ bouton.onclick = async () => {
     const sw = await navigator.serviceWorker.ready;
     const cle = Uint8Array.from(atob(clePublique.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
     const abo = await sw.pushManager.getSubscription() || await sw.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:cle });
-    await appeler('/abonner', abo.toJSON());
+    await appeler('/abonner', { ...abo.toJSON(), fuseau:Intl.DateTimeFormat().resolvedOptions().timeZone });
     etat.textContent = 'Notifications activées sur ce téléphone ✅';
   } catch (e) { etat.textContent = e.message; }
 };
@@ -85,3 +85,17 @@ window.synchroAgenda = evenements => {
   agendaEnvoye = texte;
   appeler('/agenda', { liste }).catch(e => { agendaEnvoye = ''; console.error(e); });
 };
+
+// Au retour sur l'appli, le Worker apprend le fuseau actuel (voyages)
+let fuseauEnvoye = '';
+async function majFuseau() {
+  const fuseau = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!WORKER || !possible || fuseau === fuseauEnvoye || !await utilisateur()) return;
+  const abo = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  if (!abo) return;
+  await appeler('/abonner', { ...abo.toJSON(), fuseau });
+  fuseauEnvoye = fuseau;
+}
+const essayerFuseau = () => majFuseau().catch(console.error);
+setTimeout(essayerFuseau, 3000);
+document.addEventListener('visibilitychange', essayerFuseau);

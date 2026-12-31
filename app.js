@@ -42,7 +42,7 @@ function ecouter() {
   suivre(fs.collection(db,'jours'), s => { jours = Object.fromEntries(docs(s).map(d => [d.id,d])); afficherCycle(); });
   suivre(fs.collection(db,'humeurs'), s => { humeurs = docs(s); afficherHumeurs(); });
   suivre(fs.collection(db,'dessins'), s => { traits = docs(s).sort((a,b) => a.cree - b.cree); redessiner(); });
-  suivre(fs.collection(db,'evenements'), s => { evenements = docs(s); afficherAgenda(); if (!s.metadata.fromCache) window.synchroAgenda?.(evenements); });
+  suivre(fs.collection(db,'evenements'), s => { evenements = docs(s); window.agenda = evenements; window.majIcone?.(); afficherAgenda(); if (!s.metadata.fromCache) window.synchroAgenda?.(evenements); });
   // Album : seuls les 50 derniers sont chargés, pour économiser les lectures
   suivre(fs.query(fs.collection(db,'galerie'), fs.orderBy('cree','desc'), fs.limit(50)), s => { galerie = docs(s); afficherGalerie(); });
   arrets.push(fs.onSnapshot(fs.collection(db,'activites'), s => {
@@ -187,7 +187,7 @@ function demander(texte) {
 }
 
 /* ---------- Agenda et accueil ---------- */
-const DEBUT = new Date(2026, 10, 29, 19, 38); // début de notre relation
+const DEBUT = new Date('2026-11-29T19:38:00+01:00'); // instant fixe, affiché à l'heure locale // début de notre relation
 let agMois = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 const leJour = (ev, d) => ev.date === d || (ev.annuel && d > ev.date && d.slice(5) === ev.date.slice(5));
 function prochaine(ev, auj) {

@@ -1,0 +1,88 @@
+// Bilan : calculé à partir de toutes les données Firestore (sans limite), à l'heure locale
+const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const P = await import(base + 'firebase-app.js'), F = await import(base + 'firebase-firestore.js');
+const DEBUT = new Date('2026-11-29T19:38:00+01:00');
+const h = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const jourDe = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const top = l => { const c = {}; l.forEach(x => x && (c[x] = (c[x] || 0) + 1)); return Object.entries(c).sort((a,b) => b[1]-a[1]); };
+const barres = l => { const n = l.reduce((s,x) => s+x[1], 0); return l.map(([k,v]) => `<div>${h(k)} ${Math.round(v*100/n)} %<div style="height:8px;border-radius:9px;background:var(--c);width:${v*100/n}%"></div></div>`).join('') || '<p class="discret">Pas de données.</p>'; };
+
+const bouton = Object.assign(document.createElement('button'), { type:'button', id:'voir-bilan', textContent:'📊' });
+bouton.setAttribute('aria-label', 'Bilan');
+const fenetre = document.createElement('dialog');
+fenetre.innerHTML = `<h2>Notre bilan</h2><select aria-label="Période"><option value="mois">Ce mois-ci</option><option value="dernier">Le mois dernier</option><option value="annee">Cette année</option><option value="tout">Depuis le début</option></select><div style="max-height:60vh;overflow-y:auto"></div><button type="button">Fermer</button>`;
+document.querySelector('#app header').append(bouton);
+document.body.append(fenetre);
+const choix = fenetre.querySelector('select'), zone = fenetre.querySelector('div');
+fenetre.querySelector('button').onclick = () => fenetre.close();
+
+function ensemble(maintenant) {
+  const plus = n => { const d = new Date(DEBUT); d.setDate(1); d.setMonth(d.getMonth()+n); d.setDate(Math.min(DEBUT.getDate(), new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return d; };
+  let mois = (maintenant.getFullYear()-DEBUT.getFullYear())*12 + maintenant.getMonth()-DEBUT.getMonth();
+  if (plus(mois) > maintenant) mois--;
+  const jours = Math.floor((maintenant - DEBUT) / 864e5);
+  const auj = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
+  const dans = cible => Math.round((cible - auj) / 864e5);
+  let m29 = new Date(auj.getFullYear(), auj.getMonth(), Math.min(29, new Date(auj.getFullYear(), auj.getMonth()+1, 0).getDate()));
+  if (m29 < auj) m29 = new Date(auj.getFullYear(), auj.getMonth()+1, Math.min(29, new Date(auj.getFullYear(), auj.getMonth()+2, 0).getDate()));
+  let an = new Date(auj.getFullYear(), 10, 29);
+  if (an < auj || an.getFullYear() === 2026) an = new Date(Math.max(auj.getFullYear()+1, 2027), 10, 29);
+  return `<p><strong>${Math.max(mois,0)} mois · ${Math.floor(jours/7)} semaines · ${jours} jours</strong> ensemble</p><p>Prochain 29 : J-${dans(m29)} · Prochain anniversaire : J-${dans(an)}</p>`;
+}
+
+// Prochaines dates : agenda (annuel compris) et fêtes fixes
+function prochains(evenements, auj) {
+  const annee = +auj.slice(0,4);
+  const suite = (mj) => `${annee}-${mj}` >= auj ? `${annee}-${mj}` : `${annee+1}-${mj}`;
+  const fixes = [['01-01','Nouvel An 🥳'],['01-14','Anniversaire de Matys 🎂'],['02-14','Saint-Valentin 💘'],['10-13','Anniversaire de Romane 🎂'],['12-25','Noël 🎄']]
+    .map(([mj,titre]) => ({ date:suite(mj), titre }));
+  const agenda = evenements.map(e => ({ titre:`${e.emoji || '📅'} ${e.titre}`, date:e.annuel && e.date < auj ? suite(e.date.slice(5)) : e.date }));
+  return [...agenda, ...fixes].filter(e => e.date >= auj).sort((a,b) => a.date.localeCompare(b.date)).slice(0,3);
+}
+
+async function calculer() {
+  zone.textContent = 'Chargement…';
+  try {
+    const db = F.getFirestore(P.getApps()[0]);
+    const [notes, humeurs, activites, galerie, evenements] = await Promise.all(['notes','humeurs','activites','galerie','evenements']
+      .map(async n => (await F.getDocs(F.collection(db, n))).docs.map(d => ({ id:d.id, ...d.data() }))));
+    const now = new Date(), a = now.getFullYear(), m = now.getMonth();
+    const [de, fin] = { mois:[new Date(a,m,1), new Date(a,m+1,1)], dernier:[new Date(a,m-1,1), new Date(a,m,1)], annee:[new Date(a,0,1), new Date(a+1,0,1)], tout:[new Date(0), new Date(9999,0,1)] }[choix.value];
+    const dans = t => typeof t === 'number' && t >= +de && t < +fin;
+    const jourDans = j => j >= jourDe(de) && (choix.value === 'tout' || j < jourDe(fin));
+
+    const mots = notes.filter(n => dans(n.cree));
+    const hum = humeurs.filter(x => jourDans(x.id.slice(0,10)));
+    const parQui = qui => {
+      const l = hum.filter(x => x.auteur === qui).sort((x,y) => x.id.localeCompare(y.id));
+      const e = top(l.map(x => x.emoji));
+      return `<h3>Humeurs de ${qui}</h3>${barres(e)}${e.length ? `<p>La plus fréquente : ${e[0][0]} · Évolution : ${l.slice(-10).map(x => h(x.emoji)).join(' → ')}</p>` : ''}`;
+    };
+    const type = t => activites.filter(x => x.type === t);
+    const films = type('film'), envies = type('envie'), surnoms = type('surnom');
+    const n1 = qui => surnoms.filter(s => s.pour === qui).sort((x,y) => (x.rang ?? x.cree) - (y.rang ?? y.cree))[0]?.texte ?? '—';
+    const dessins = galerie.filter(x => dans(x.cree)).length;
+    const temps = [...notes, ...activites, ...galerie].map(x => x.cree).concat(humeurs.map(x => x.maj)).filter(dans).map(t => new Date(t));
+    const jour = top(temps.map(d => d.toLocaleDateString('fr-FR', { weekday:'long' })))[0]?.[0];
+    const heure = top(temps.map(d => ['la nuit','le matin','l’après-midi','le soir'][Math.floor(d.getHours()/6)]))[0]?.[0];
+    const auj = jourDe(now);
+    const evs = evenements.map(e => ({ ...e, date:e.annuel && choix.value !== 'tout' && e.date < jourDe(de) ? `${de.getFullYear()}${e.date.slice(4)}` : e.date })).filter(e => jourDans(e.date));
+    const emoji = top(evs.map(e => e.emoji))[0]?.[0] ?? '—';
+    const reaction = top(mots.flatMap(n => Object.values(n.reactions ?? {})))[0]?.[0] ?? '—';
+    const total = mots.length + dessins + hum.length;
+
+    zone.innerHTML = `<p><em>${total > 30 ? 'Quelle période remplie, vous êtes inséparables 💞' : total ? 'De jolis moments partagés, continuez 🌷' : 'Une page blanche à remplir à deux ✨'}</em></p>
+      ${ensemble(now)}${parQui('Romane')}${parQui('Matys')}
+      <h3>Mots : ${mots.length}</h3>${barres(top(mots.map(n => n.auteur)))}<p>Réaction favorite : ${h(reaction)}</p>
+      <h3>Activités</h3>
+      <p>🎬 ${films.filter(x => dans(x.cree)).length} ajoutés · ${films.filter(x => x.vu).length} vus au total</p>
+      <p>✨ ${envies.filter(x => dans(x.cree)).length} envies ajoutées · ${envies.filter(x => dans(x.fait)).length} réalisées · avancement ${envies.length ? Math.round(envies.filter(x => x.fait).length*100/envies.length) : 0} %</p>
+      <p>💕 ${surnoms.length} surnoms · n°1 pour Romane : ${h(n1('romane'))} · pour Matys : ${h(n1('matys'))}</p>
+      <p>🖼️ ${dessins} dessins à l’album</p>
+      <p>⏰ ${jour ? `Surtout le ${jour}, ${heure}` : 'Pas encore assez d’activité'}</p>
+      <h3>Agenda</h3><p>${evs.filter(e => e.date < auj).length} passés · ${evs.filter(e => e.date >= auj).length} à venir · emoji favori ${h(emoji)}</p>
+      ${prochains(evenements, auj).map(e => `<p>${h(e.titre)} : ${new Date(e.date + 'T12:00').toLocaleDateString('fr-FR')}</p>`).join('')}`;
+  } catch (e) { console.error(e); zone.textContent = 'Impossible de charger le bilan.'; }
+}
+choix.onchange = calculer;
+bouton.onclick = () => { fenetre.showModal(); calculer(); };

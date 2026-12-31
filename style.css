@@ -181,3 +181,5 @@ nav{grid-template-columns:repeat(6,1fr)}
 #voir-histo[hidden]{display:none}
 #histo-liste{max-height:60vh;overflow-y:auto}
 #histo-liste small{color:var(--doux)}
+#voir-bilan{width:auto;margin:0 0 0 auto;background:none;border:0;font-size:1.3rem}
+#icone-jour[hidden]{display:none}
