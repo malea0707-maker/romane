@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=17">
 <script>
 // Applique le thème avant l'affichage (évite le flash)
 try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane';d.dataset.sombre=localStorage.sombre||'non'}catch{}
@@ -49,7 +49,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
   <main id="notes" hidden>
     <input id="recherche" type="search" placeholder="Rechercher un mot" aria-label="Rechercher">
     <div class="pastilles" id="filtres">
-      <button data-filtre="" class="actif">Toutes</button><button data-filtre="Romane">Romane</button><button data-filtre="Matys">Matys</button>
+      <button data-filtre="" class="actif">Toutes</button><button data-filtre="Romane">Romane</button><button data-filtre="Matys">Matys</button><button data-filtre="Nous deux">Nous deux</button>
     </div>
     <div id="liste"></div>
     <button id="nouvelle" class="principal flottant">Écrire un mot</button>
@@ -117,7 +117,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
     </section>
     <section class="carte" id="envies" hidden>
       <h2>Notre bucket list</h2>
-      <form id="envie-form" class="ajout"><input name="titre" maxlength="200" placeholder="À faire ensemble…" aria-label="À faire ensemble" required><button class="principal">Ajouter</button></form>
+      <form id="envie-form" class="ajout"><input name="titre" maxlength="200" placeholder="À faire ensemble…" aria-label="À faire ensemble" required><button class="principal" id="envie-ok">Ajouter</button><button type="button" id="envie-annuler" hidden>Annuler</button></form>
       <p class="erreur" id="envies-etat" role="alert"></p>
       <p class="discret" id="envies-bilan"></p>
       <div id="envies-liste"></div>
@@ -164,7 +164,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 <dialog id="editeur">
   <form id="note-form">
     <h2>Un petit mot</h2>
-    <label>De la part de<select name="auteur"><option>Romane</option><option>Matys</option></select></label>
+    <label>De la part de<select name="auteur"><option>Romane</option><option>Matys</option><option>Nous deux</option></select></label>
     <label>Titre (facultatif)<input name="titre" maxlength="80"></label>
     <label>Message<textarea name="texte" rows="5" maxlength="5000" required></textarea></label>
     <label class="coche"><input type="checkbox" name="epingle"> Épingler en haut</label>
@@ -190,9 +190,9 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=16"></script>
+<script type="module" src="app.js?v=17"></script>
 <script type="module" src="fetes.js?v=1"></script>
 <script type="module" src="marguerite.js?v=2"></script>
-<script type="module" src="push.js?v=1"></script>
+<script type="module" src="push.js?v=2"></script>
 </body>
 </html>

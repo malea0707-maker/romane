@@ -77,7 +77,7 @@ function afficherNotes() {
   const q = $('#recherche').value.toLowerCase();
   const vues = notes.filter(n => (!filtre || n.auteur === filtre) && `${n.titre} ${n.texte}`.toLowerCase().includes(q))
     .sort((a,b) => (b.epingle - a.epingle) || (b.cree - a.cree));
-  const html = vues.map(n => `<article class="note ${n.auteur === 'Matys' ? 'Matys' : 'Romane'}">
+  const html = vues.map(n => `<article class="note ${n.auteur === 'Matys' ? 'Matys' : n.auteur === 'Nous deux' ? 'deux' : 'Romane'}">
     <small>${n.epingle ? '📌 ' : ''}${propre(n.auteur)}, le ${new Date(n.cree).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</small>
     ${n.titre ? `<h2>${propre(n.titre)}</h2>` : ''}<p>${propre(n.texte)}</p>
     <div class="reac">${['❤️','😂','🥹','😍','😮','😢'].map(e => `<button type="button" data-reagir="${n.id}" data-emoji="${e}" aria-pressed="${n.reactions?.[$('#prenom').value] === e}">${e}</button>`).join('')}</div>
@@ -353,15 +353,23 @@ function afficherEnvies() {
   const tri = envies.slice().sort((x,y) => (!!x.fait - !!y.fait) || (y.fait || y.cree) - (x.fait || x.cree));
   const faites = envies.filter(n => n.fait).length;
   $('#envies-bilan').textContent = envies.length ? `${faites} sur ${envies.length} réalisée(s)` : '';
-  $('#envies-liste').innerHTML = tri.map(n => `<div class="ligne film"><button type="button" data-envie="${n.id}" aria-pressed="${!!n.fait}">${n.fait ? '✅' : '⬜'} ${propre(n.texte)}${n.fait ? `<small> · fait le ${new Date(n.fait).toLocaleDateString('fr-FR')}</small>` : ''}</button><button type="button" data-envie-suppr="${n.id}" aria-label="Retirer">✕</button></div>`).join('')
+  $('#envies-liste').innerHTML = tri.map(n => `<div class="ligne film"><button type="button" data-envie="${n.id}" aria-pressed="${!!n.fait}">${n.fait ? '✅' : '⬜'} ${propre(n.texte)}${n.fait ? `<small> · fait le ${new Date(n.fait).toLocaleDateString('fr-FR')}</small>` : ''}</button><button type="button" data-envie-edit="${n.id}" aria-label="Modifier">✏️</button><button type="button" data-envie-suppr="${n.id}" aria-label="Retirer">✕</button></div>`).join('')
     || '<p class="discret">Une envie à deux ? Ajoutez-la !</p>';
 }
+let envieModifiee = null;
+function finirEnvie() {
+  envieModifiee = null; $('#envie-form').reset();
+  $('#envie-ok').textContent = 'Ajouter'; $('#envie-annuler').hidden = true;
+}
+$('#envie-annuler').onclick = finirEnvie;
 $('#envie-form').onsubmit = e => {
   e.preventDefault();
   const texte = e.target.titre.value.trim(); if (!texte) return;
-  window.signaler?.(`envie-${texte}`, `a ajouté à la bucket list : ${texte} ✨`);
-  ecrire(fs.addDoc(fs.collection(db,'activites'), { type:'envie', texte, fait:null, cree:Date.now() }));
-  e.target.reset();
+  window.signaler?.(`envie-${envieModifiee ?? texte}`, `${envieModifiee ? 'a modifié dans' : 'a ajouté à'} la bucket list : ${texte} ✨`);
+  ecrire(envieModifiee
+    ? fs.updateDoc(ref('activites', envieModifiee), { texte })
+    : fs.addDoc(fs.collection(db,'activites'), { type:'envie', texte, fait:null, cree:Date.now() }));
+  finirEnvie();
 };
 
 /* ---------- Cycle ---------- */
@@ -462,6 +470,10 @@ document.addEventListener('click', e => {
   }
   if (d.surnomSuppr) demander('Retirer ce surnom ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.surnomSuppr))));
   if (d.envie) { const n = envies.find(x => x.id === d.envie); if (n && !n.fait) window.signaler?.(`fait-${n.id}`, `a coché « ${n.texte} » dans la bucket list ✅`); if (n) ecrire(fs.updateDoc(ref('activites', n.id), { fait: n.fait ? null : Date.now() })); }
+  if (d.envieEdit) {
+    const n = envies.find(x => x.id === d.envieEdit), f = $('#envie-form');
+    if (n) { envieModifiee = n.id; f.titre.value = n.texte; $('#envie-ok').textContent = 'Enregistrer'; $('#envie-annuler').hidden = false; f.titre.focus(); }
+  }
   if (d.envieSuppr) demander('Retirer cette envie pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.envieSuppr))));
   if (d.filmSuppr) demander('Retirer ce film pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.filmSuppr))));
   if (b.id === 'film-hasard') { const l = films.filter(f => !f.vu); if (l.length) $('#film-choisi').textContent = `🍿 Ce soir : ${l[Math.floor(Math.random()*l.length)].texte}`; }
@@ -587,7 +599,7 @@ async function demarrer() {
   A.onAuthStateChanged(auth, user => {
     arrets.forEach(stop => stop()); arrets = [];
     $('#chargement').hidden = true; $('#connexion').hidden = !!user; $('#app').hidden = !user;
-    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; films = []; afficherFilms(); surnoms = []; finirSurnom(); afficherSurnoms(); envies = []; afficherEnvies(); $('#film-choisi').textContent = ''; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
+    if (!user) { notes = []; periodes = []; jours = {}; humeurs = []; traits = []; evenements = []; galerie = []; films = []; afficherFilms(); surnoms = []; finirSurnom(); afficherSurnoms(); envies = []; finirEnvie(); afficherEnvies(); $('#film-choisi').textContent = ''; afficherGalerie(); redessiner(); afficherAgenda(); $('#liste').innerHTML = ''; return; }
     uid = user.uid;
     $('#prenom').value = memoire('prenom-' + uid) || (user.email.toLowerCase().includes('matys') ? 'Matys' : 'Romane');
     ecouter();
