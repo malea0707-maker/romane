@@ -211,8 +211,10 @@ function afficherAgenda() {
   $('#rappels').innerHTML = evenements.map(ev => ({ ev, d:prochaine(ev, auj) }))
     .map(x => ({ ...x, reste:num(x.d) - num(auj) }))
     .filter(x => x.ev.rappel >= 0 && x.reste >= 0 && x.reste <= x.ev.rappel)
+    .map(x => ({ ...x, cle:`${x.ev.id}:${x.d}:${x.reste === 0}` }))
+    .filter(x => !rappelsVus().includes(x.cle))
     .sort((x,y) => x.reste - y.reste)
-    .map(x => carteEv(x.ev, `${x.reste === 0 ? 'Aujourd’hui' : x.reste === 1 ? 'Demain' : `Dans ${x.reste} jours`}${x.ev.heure ? ' à ' + propre(x.ev.heure) : ''}`)).join('') || '<p class="discret">Aucun rappel pour le moment.</p>';
+    .map(x => carteEv(x.ev, `${x.reste === 0 ? 'Aujourd’hui' : x.reste === 1 ? 'Demain' : `Dans ${x.reste} jours`}${x.ev.heure ? ' à ' + propre(x.ev.heure) : ''}`, `<button type="button" data-rappel-vu="${x.cle}">✓ Vu</button>`)).join('') || '<p class="discret">Aucun rappel pour le moment.</p>';
 }
 function chrono() {
   if ($('#accueil').hidden) return;
@@ -475,6 +477,13 @@ document.addEventListener('click', e => {
     if (n) { envieModifiee = n.id; f.titre.value = n.texte; $('#envie-ok').textContent = 'Enregistrer'; $('#envie-annuler').hidden = false; f.titre.focus(); }
   }
   if (d.envieSuppr) demander('Retirer cette envie pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.envieSuppr))));
+  if (d.rappelVu) masquerRappels([d.rappelVu]);
+  if (b.id === 'effacer-notifs') {
+    masquerRappels($$('[data-rappel-vu]').map(x => x.dataset.rappelVu));
+    // Ferme aussi les notifications restées dans le téléphone
+    navigator.serviceWorker?.getRegistration().then(r => r?.getNotifications()).then(l => l?.forEach(n => n.close()));
+    navigator.clearAppBadge?.();
+  }
   if (d.filmSuppr) demander('Retirer ce film pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('activites', d.filmSuppr))));
   if (b.id === 'film-hasard') { const l = films.filter(f => !f.vu); if (l.length) $('#film-choisi').textContent = `🍿 Ce soir : ${l[Math.floor(Math.random()*l.length)].texte}`; }
   if (d.retirer) demander('Supprimer ce dessin de l’album pour vous deux ?').then(ok => ok && ecrire(fs.deleteDoc(ref('galerie', d.retirer))));
@@ -559,6 +568,11 @@ $('#roue').onpointermove = e => { if (e.currentTarget.hasPointerCapture(e.pointe
 $('#lumiere').oninput = e => choisirCouleur({ v:e.target.value / 100 });
 
 /* ---------- Paramètres propres à chaque appareil ---------- */
+const rappelsVus = () => { try { return JSON.parse(memoire('rappels-vus')) || []; } catch { return []; } };
+function masquerRappels(cles) {
+  memoire('rappels-vus', JSON.stringify([...rappelsVus(), ...cles].slice(-200)));
+  afficherAgenda();
+}
 const memoire = (cle, val) => { try { if (val !== undefined) localStorage.setItem(cle, val); return localStorage.getItem(cle); } catch { return null; } };
 function theme(nom = document.documentElement.dataset.theme) {
   const r = document.documentElement;

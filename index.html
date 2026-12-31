@@ -43,7 +43,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
   <main id="accueil">
     <div id="accueil-humeurs" class="duo-cartes"></div>
     <section class="carte compteur"><h2>Ensemble depuis</h2><p id="duree"></p><div id="chrono"></div><p class="discret">Dimanche 29 novembre 2026 à 19h38</p></section>
-    <section class="carte"><h2>Rappels</h2><div id="rappels"></div></section>
+    <section class="carte"><h2>Rappels</h2><div id="rappels"></div><button type="button" id="effacer-notifs">🧹 Effacer les notifications</button></section>
   </main>
 
   <main id="notes" hidden>
@@ -190,7 +190,7 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 <script type="module" src="fetes.js?v=2"></script>
 <script type="module" src="marguerite.js?v=2"></script>
 <script type="module" src="bilan.js?v=2"></script>
