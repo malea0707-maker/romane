@@ -1,6 +1,7 @@
-// Lettres « Ouvre quand… » : l'auteur ne peut pas ouvrir la sienne, l'autre quand il veut
+// Lettres « Ouvre quand… » : l’auteur peut la relire, seules les ouvertures de l’autre sont notées
 const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const P = await import(base + 'firebase-app.js'), A = await import(base + 'firebase-auth.js'), F = await import(base + 'firebase-firestore.js');
+const estMatys = u => u.email?.toLowerCase() === 'matys.romane@gmail.com';
 const h = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 const bouton = Object.assign(document.createElement('button'), { type:'button', id:'voir-lettres', textContent:'💝', hidden:true });
@@ -27,12 +28,14 @@ function afficher() {
   const lettres = docs.filter(d => d.type === 'lettre').sort((a,b) => b.cree - a.cree);
   liste.innerHTML = lettres.map(l => {
     const mienne = l.de === moi.uid;
-    return `<div class="l-ligne"><button type="button" data-ouvrir="${l.id}"${mienne ? ' disabled' : ''}>${mienne ? '🔒' : '💌'} Ouvre quand ${h(l.titre)}<small>${mienne ? 'Ton mot, pour l’autre' : 'Pour toi'}</small></button>${mienne ? `<button type="button" data-jeter="${l.id}" aria-label="Supprimer">✕</button>` : ''}</div>`;
+    return `<div class="l-ligne"><button type="button" data-ouvrir="${l.id}">${mienne ? '✍️' : '💌'} Ouvre quand ${h(l.titre)}<small>${mienne ? 'Ton mot, pour l’autre (tu peux le relire)' : 'Pour toi'}</small></button>${mienne ? `<button type="button" data-titre="${l.id}" aria-label="Modifier le titre">✏️</button><button type="button" data-jeter="${l.id}" aria-label="Supprimer">✕</button>` : ''}</div>`;
   }).join('') || '<p class="discret">Aucun mot caché pour l’instant.</p>';
   // Historique des ouvertures : affiché seulement sur le compte de Matys
-  if (moi.email?.toLowerCase() !== 'matys.romane@gmail.com') return histo.replaceChildren();
-  const ouvertures = docs.filter(d => d.type === 'ouverture').sort((a,b) => b.date - a.date);
-  histo.innerHTML = `<details><summary>Historique des ouvertures (${ouvertures.length})</summary>${ouvertures.map(o => `<p><small>${date(o.date)}</small><br>${h(o.par)} a ouvert « Ouvre quand ${h(o.titre)} »</p>`).join('')}</details>`;
+  if (!estMatys(moi)) return histo.replaceChildren();
+  const ouvertures = docs.filter(d => d.type === 'ouverture' && d.par === 'Romane'
+    // ignore les relectures de ses propres mots déjà enregistrées
+    && (lettres.find(l => l.id === d.lettre)?.de ?? moi.uid) === moi.uid).sort((a,b) => b.date - a.date);
+  histo.innerHTML = `<details><summary>Lectures de Romane (${ouvertures.length})</summary>${ouvertures.map(o => `<p><small>${date(o.date)}</small><br>${h(o.par)} a ouvert « Ouvre quand ${h(o.titre)} »</p>`).join('')}</details>`;
 }
 
 form.onsubmit = e => {
@@ -47,18 +50,23 @@ fenetre.onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.classList.contains('l-fermer')) return fenetre.close();
-  const l = docs.find(d => d.id === (b.dataset.ouvrir || b.dataset.jeter));
+  const l = docs.find(d => d.id === (b.dataset.ouvrir || b.dataset.jeter || b.dataset.titre));
   if (!l) return;
+  if (b.dataset.titre) {
+    const titre = prompt('Ouvre quand…', l.titre)?.trim().slice(0,100);
+    if (titre && l.de === moi.uid) F.updateDoc(F.doc(db, 'activites', l.id), { titre }).catch(echec);
+    return;
+  }
   if (b.dataset.jeter) {
     // Deux touches pour supprimer, sans boîte de dialogue
     if (b.textContent !== 'Sûr ?') return b.textContent = 'Sûr ?';
     return F.deleteDoc(F.doc(db, 'activites', l.id)).catch(echec);
   }
-  if (l.de === moi.uid) return;
   lecture.innerHTML = `<h3>Ouvre quand ${h(l.titre)}</h3><p>${h(l.texte)}</p>`;
   lecture.hidden = false;
   lecture.scrollIntoView({ behavior:'smooth' });
-  F.addDoc(F.collection(db, 'activites'), { type:'ouverture', lettre:l.id, titre:l.titre, par:document.getElementById('prenom').value, date:Date.now() }).catch(echec);
+  // Seul le compte de Romane est noté, quel que soit le prénom réglé sur le téléphone
+  if (!estMatys(moi) && l.de !== moi.uid) F.addDoc(F.collection(db, 'activites'), { type:'ouverture', lettre:l.id, titre:l.titre, par:'Romane', date:Date.now() }).catch(echec);
 };
 fenetre.onclose = () => { lecture.hidden = true; lecture.innerHTML = ''; };
 bouton.onclick = () => fenetre.showModal();
