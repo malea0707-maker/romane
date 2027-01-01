@@ -99,3 +99,20 @@ async function majFuseau() {
 const essayerFuseau = () => majFuseau().catch(console.error);
 setTimeout(essayerFuseau, 3000);
 document.addEventListener('visibilitychange', essayerFuseau);
+
+/* « Je pense à toi » : envoi immédiat */
+const pensee = document.getElementById('pensee'), retour = document.getElementById('pensee-etat');
+pensee.onsubmit = async e => {
+  e.preventDefault();
+  const envoi = pensee.querySelector('button');
+  envoi.disabled = true; retour.textContent = 'Envoi…';
+  try {
+    if (!WORKER) throw new Error('Notifications non configurées.');
+    const { envoyes } = await appeler('/pensee', { texte:pensee.mot.value, prenom:document.getElementById('prenom').value });
+    retour.textContent = envoyes ? 'Envoyé 💗' : 'Aucun autre téléphone n’a pu être joint.';
+    if (envoyes) pensee.mot.value = '';
+  } catch (err) {
+    retour.textContent = err.message.includes('429') ? 'Attendez 30 secondes avant de renvoyer.' : 'Envoi impossible, réessayez.';
+  }
+  envoi.disabled = false;
+};

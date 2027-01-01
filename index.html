@@ -41,6 +41,9 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
   <p id="alerte" class="erreur" role="alert"></p>
 
   <main id="accueil">
+    <form class="carte" id="pensee"><h2>Je pense à toi</h2>
+      <input name="mot" maxlength="150" placeholder="Un petit mot (facultatif)" aria-label="Petit mot">
+      <button class="principal">💗 Envoyer</button><p id="pensee-etat" role="status"></p></form>
     <div id="accueil-humeurs" class="duo-cartes"></div>
     <section class="carte compteur"><h2>Ensemble depuis</h2><p id="duree"></p><div id="chrono"></div><p class="discret">Dimanche 29 novembre 2026 à 19h38</p></section>
     <section class="carte"><h2>Rappels</h2><div id="rappels"></div><button type="button" id="effacer-notifs">🧹 Effacer les notifications</button></section>
@@ -194,6 +197,6 @@ try{const d=document.documentElement;d.dataset.theme=localStorage.theme||'romane
 <script type="module" src="fetes.js?v=2"></script>
 <script type="module" src="marguerite.js?v=2"></script>
 <script type="module" src="bilan.js?v=2"></script>
-<script type="module" src="push.js?v=6"></script>
+<script type="module" src="push.js?v=7"></script>
 </body>
 </html>
