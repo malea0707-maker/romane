@@ -45,7 +45,7 @@ bouton.onclick = async () => {
   } catch (e) { etat.textContent = e.message; }
 };
 
-/* Historique, visible uniquement avec le compte de Matys (le Worker le vérifie aussi, par l’e-mail exact) */
+/* Historique des notifications (vos deux comptes) */
 const voir = Object.assign(document.createElement('button'), { type:'button', id:'voir-histo', textContent:'🔔', hidden:true });
 voir.setAttribute('aria-label', 'Historique des notifications');
 const fenetre = document.createElement('dialog');
@@ -71,7 +71,7 @@ voir.onclick = async () => {
 (function suivreCompte() {
   if (!P.getApps().length) return setTimeout(suivreCompte, 100);
   A.onAuthStateChanged(A.getAuth(P.getApps()[0]), u => {
-    voir.hidden = !WORKER || u?.email?.toLowerCase() !== 'matys.romane@gmail.com';
+    voir.hidden = !WORKER || !u;
     if (!u) { fenetre.close(); zone.textContent = ''; }
   });
 })();
